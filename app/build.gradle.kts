@@ -88,7 +88,7 @@ dependencies {
     implementation(libs.coil.network.okhttp)
 
     implementation(libs.retrofit)
-    implementation(libs.retrofit.converter.kotlinx-serialization)
+    implementation(libs.retrofit.converter.kotlinx.serialization)
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging)
     implementation(libs.kotlinx.serialization.json)
