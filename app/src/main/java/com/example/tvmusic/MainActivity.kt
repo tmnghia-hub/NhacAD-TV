@@ -38,7 +38,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (playbackConnection.handleMediaKeyEvent(keyCode)) {
+        if (event?.repeatCount == 0 && playbackConnection.handleMediaKeyEvent(keyCode)) {
             return true
         }
         return super.onKeyDown(keyCode, event)

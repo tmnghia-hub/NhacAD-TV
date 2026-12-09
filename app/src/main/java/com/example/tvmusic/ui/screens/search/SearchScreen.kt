@@ -136,16 +136,22 @@ fun SearchScreen(
         }
         Spacer(modifier = Modifier.height(14.dp))
         LazyRow(modifier = Modifier.fillMaxWidth().focusRestorer(), contentPadding = PaddingValues(horizontal = TvOverscan.Horizontal), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            item(key = "src_all") { TvFilterPill("Tất cả nguồn", uiState.sourceFilter == null, { onSelectSourceFilter(null) }) }
-            items(MusicSource.entries, key = { it.name }) { source -> TvFilterPill(source.displayName, uiState.sourceFilter == source, { onSelectSourceFilter(source) }) }
+            item(key = "src_all") { TvFilterPill(label = "Tất cả nguồn", selected = uiState.sourceFilter == null, onClick = { onSelectSourceFilter(null) }) }
+            items(MusicSource.entries, key = { it.name }) { source ->
+                TvFilterPill(label = source.displayName, selected = uiState.sourceFilter == source, onClick = { onSelectSourceFilter(source) })
+            }
         }
         Spacer(modifier = Modifier.height(10.dp))
         LazyRow(modifier = Modifier.fillMaxWidth().focusRestorer(), contentPadding = PaddingValues(horizontal = TvOverscan.Horizontal), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(quickKeywords, key = { it }) { keyword ->
-                TvFilterPill("# $keyword", uiState.query.equals(keyword, ignoreCase = true)) {
-                    keyboardController?.hide()
-                    onSelectSuggestion(keyword)
-                }
+                TvFilterPill(
+                    label = "# $keyword",
+                    selected = uiState.query.equals(keyword, ignoreCase = true),
+                    onClick = {
+                        keyboardController?.hide()
+                        onSelectSuggestion(keyword)
+                    }
+                )
             }
         }
         Spacer(modifier = Modifier.height(16.dp))
