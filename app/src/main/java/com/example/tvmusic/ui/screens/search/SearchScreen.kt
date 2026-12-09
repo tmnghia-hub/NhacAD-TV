@@ -38,6 +38,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
@@ -105,6 +106,7 @@ fun SearchScreen(
     modifier: Modifier = Modifier
 ) {
     val searchFieldFocusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
     var isInputFocused by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -173,7 +175,12 @@ fun SearchScreen(
                                 ),
                                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                keyboardActions = KeyboardActions(onSearch = { onExecuteSearch() }),
+                                keyboardActions = KeyboardActions(
+                                    onSearch = {
+                                        keyboardController?.hide()
+                                        onExecuteSearch()
+                                    }
+                                ),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .focusRequester(searchFieldFocusRequester)
@@ -198,7 +205,10 @@ fun SearchScreen(
                 }
 
                 Button(
-                    onClick = onExecuteSearch,
+                    onClick = {
+                        keyboardController?.hide()
+                        onExecuteSearch()
+                    },
                     colors = ButtonDefaults.colors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -249,7 +259,10 @@ fun SearchScreen(
                 TvFilterPill(
                     label = "# $keyword",
                     selected = uiState.query.equals(keyword, ignoreCase = true),
-                    onClick = { onSelectSuggestion(keyword) }
+                    onClick = {
+                        keyboardController?.hide()
+                        onSelectSuggestion(keyword)
+                    }
                 )
             }
         }

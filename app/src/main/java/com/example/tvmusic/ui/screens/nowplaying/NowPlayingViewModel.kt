@@ -2,6 +2,7 @@ package com.example.tvmusic.ui.screens.nowplaying
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.tvmusic.domain.model.MusicSource
 import com.example.tvmusic.domain.model.PlaybackState
 import com.example.tvmusic.domain.model.Track
 import com.example.tvmusic.domain.repository.MusicRepository
@@ -56,9 +57,13 @@ class NowPlayingViewModel @Inject constructor(
     fun playFromQueue(index: Int) {
         val queue = playbackState.value.queue
         if (index in queue.indices) {
-            playbackConnection.playQueue(queue, index)
+            val target = queue[index]
+            playbackConnection.skipToQueueIndex(index)
             viewModelScope.launch {
-                musicRepository.recordPlayHistory(queue[index])
+                musicRepository.recordPlayHistory(target)
+                if (target.source == MusicSource.RADIO_BROWSER) {
+                    musicRepository.registerRadioClick(target.sourceId)
+                }
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.example.tvmusic.ui.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,6 +41,10 @@ fun TvMusicApp(
 
     val playbackState by playbackConnection.playbackState.collectAsStateWithLifecycle()
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+
+    BackHandler(enabled = drawerState.currentValue == DrawerValue.Open) {
+        drawerState.setValue(DrawerValue.Closed)
+    }
 
     fun navigateTo(destination: TvMusicDestination) {
         drawerState.setValue(DrawerValue.Closed)

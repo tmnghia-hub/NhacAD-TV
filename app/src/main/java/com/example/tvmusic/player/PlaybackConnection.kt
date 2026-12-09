@@ -88,13 +88,32 @@ class PlaybackConnection @Inject constructor(
     }
 
     fun connect() {
-        if (mediaController != null || controllerFuture != null) return
+        val existing = mediaController
+        if (existing != null && existing.isConnected) return
+        if (existing != null && !existing.isConnected) {
+            existing.removeListener(playerListener)
+            mediaController = null
+            controllerFuture = null
+        }
+        if (controllerFuture != null) return
 
         val sessionToken = SessionToken(
             context,
             ComponentName(context, MusicPlaybackService::class.java)
         )
-        val future = MediaController.Builder(context, sessionToken).buildAsync()
+        val future = MediaController.Builder(context, sessionToken)
+            .setListener(object : MediaController.Listener {
+                override fun onDisconnected(controller: MediaController) {
+                    stopProgressPolling()
+                    controller.removeListener(playerListener)
+                    if (mediaController === controller) {
+                        mediaController = null
+                        controllerFuture = null
+                        controllerDeferred = CompletableDeferred()
+                    }
+                }
+            })
+            .buildAsync()
         controllerFuture = future
 
         Futures.addCallback(
@@ -144,6 +163,22 @@ class PlaybackConnection @Inject constructor(
             controller.prepare()
             controller.play()
             _playbackState.update { it.copy(errorMessage = null) }
+        }
+    }
+
+    fun skipToQueueIndex(index: Int) {
+        scope.launch {
+            val controller = awaitController() ?: return@launch
+            if (index in 0 until controller.mediaItemCount) {
+                controller.seekToDefaultPosition(index)
+                if (controller.playbackState == Player.STATE_IDLE ||
+                    controller.playbackState == Player.STATE_ENDED
+                ) {
+                    controller.prepare()
+                }
+                controller.play()
+                _playbackState.update { it.copy(errorMessage = null) }
+            }
         }
     }
 
@@ -264,10 +299,11 @@ class PlaybackConnection @Inject constructor(
         controllerFuture?.let { MediaController.releaseFuture(it) }
         controllerFuture = null
         mediaController = null
+        controllerDeferred = CompletableDeferred()
     }
 
     private suspend fun awaitController(): MediaController? {
-        mediaController?.let { return it }
+        mediaController?.takeIf { it.isConnected }?.let { return it }
         connect()
         return runCatching { controllerDeferred.await() }.getOrNull()
     }

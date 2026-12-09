@@ -41,11 +41,17 @@ fun TvFilterPill(
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
         border = ClickableSurfaceDefaults.border(
             border = if (selected) {
-                Border(BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary), shape)
+                Border(
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
+                    shape = shape
+                )
             } else {
                 Border.None
             },
-            focusedBorder = Border(BorderStroke(2.dp, MaterialTheme.colorScheme.onBackground), shape)
+            focusedBorder = Border(
+                border = BorderStroke(2.dp, MaterialTheme.colorScheme.onBackground),
+                shape = shape
+            )
         )
     ) {
         Text(

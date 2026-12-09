@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
@@ -57,7 +58,7 @@ fun TvNavigationShell(
     ModalNavigationDrawer(
         modifier = modifier.fillMaxSize(),
         drawerState = drawerState,
-        scrimColor = TvColors.Scrim,
+        scrimBrush = SolidColor(TvColors.Scrim),
         drawerContent = { drawerValue ->
             val isExpanded = drawerValue == DrawerValue.Open
             Column(

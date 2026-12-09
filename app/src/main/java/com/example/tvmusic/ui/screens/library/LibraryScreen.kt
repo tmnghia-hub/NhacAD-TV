@@ -269,20 +269,23 @@ private fun AlbumsTabContent(
                         Card(
                             onClick = { onSelectAlbum(album) },
                             modifier = Modifier.width(180.dp),
-                            shape = CardDefaults.shape(shape),
+                            shape = CardDefaults.shape(shape = shape),
                             colors = CardDefaults.colors(
                                 containerColor = if (isSelected) TvColors.SurfaceVariant else TvColors.Surface,
                                 focusedContainerColor = TvColors.SurfaceVariant
                             ),
                             border = CardDefaults.border(
                                 border = if (isSelected) {
-                                    Border(BorderStroke(2.dp, MaterialTheme.colorScheme.secondary), shape)
+                                    Border(
+                                        border = BorderStroke(2.dp, MaterialTheme.colorScheme.secondary),
+                                        shape = shape
+                                    )
                                 } else {
                                     Border.None
                                 },
                                 focusedBorder = Border(
-                                    BorderStroke(2.5.dp, MaterialTheme.colorScheme.primary),
-                                    shape
+                                    border = BorderStroke(2.5.dp, MaterialTheme.colorScheme.primary),
+                                    shape = shape
                                 )
                             )
                         ) {
