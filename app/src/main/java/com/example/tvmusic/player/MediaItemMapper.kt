@@ -17,6 +17,8 @@ private const val EXTRA_COUNTRY = "extra_country"
 private const val EXTRA_BITRATE_KBPS = "extra_bitrate_kbps"
 private const val EXTRA_TAGS = "extra_tags"
 private const val EXTRA_LYRICS = "extra_lyrics"
+private const val EXTRA_FORMAT_LABEL = "extra_format_label"
+private const val EXTRA_FILE_SIZE_BYTES = "extra_file_size_bytes"
 
 fun Track.toMediaItem(): MediaItem {
     val extras = Bundle().apply {
@@ -27,10 +29,10 @@ fun Track.toMediaItem(): MediaItem {
         putBoolean(EXTRA_IS_LIVE, isLive)
         country?.let { putString(EXTRA_COUNTRY, it) }
         bitrateKbps?.let { putInt(EXTRA_BITRATE_KBPS, it) }
-        if (tags.isNotEmpty()) {
-            putStringArrayList(EXTRA_TAGS, ArrayList(tags))
-        }
+        if (tags.isNotEmpty()) putStringArrayList(EXTRA_TAGS, ArrayList(tags))
         lyrics?.let { putString(EXTRA_LYRICS, it) }
+        formatLabel?.let { putString(EXTRA_FORMAT_LABEL, it) }
+        fileSizeBytes?.let { putLong(EXTRA_FILE_SIZE_BYTES, it) }
     }
 
     val metadataBuilder = MediaMetadata.Builder()
@@ -38,23 +40,19 @@ fun Track.toMediaItem(): MediaItem {
         .setArtist(artist)
         .setAlbumTitle(album)
         .setIsPlayable(true)
-        .setMediaType(
-            if (isLive) MediaMetadata.MEDIA_TYPE_RADIO_STATION
-            else MediaMetadata.MEDIA_TYPE_MUSIC
-        )
+        .setMediaType(if (isLive) MediaMetadata.MEDIA_TYPE_RADIO_STATION else MediaMetadata.MEDIA_TYPE_MUSIC)
         .setExtras(extras)
 
-    artworkUrl?.takeIf { it.isNotBlank() }?.let { url ->
-        metadataBuilder.setArtworkUri(Uri.parse(url))
-    }
+    artworkUrl?.takeIf { it.isNotBlank() }?.let { metadataBuilder.setArtworkUri(Uri.parse(it)) }
 
     val itemBuilder = MediaItem.Builder()
         .setMediaId(id)
         .setUri(streamUrl)
         .setMediaMetadata(metadataBuilder.build())
 
-    if (streamUrl.contains(".m3u8", ignoreCase = true)) {
-        itemBuilder.setMimeType(MimeTypes.APPLICATION_M3U8)
+    when {
+        streamUrl.contains(".m3u8", ignoreCase = true) -> itemBuilder.setMimeType(MimeTypes.APPLICATION_M3U8)
+        streamUrl.contains(".mpd", ignoreCase = true) -> itemBuilder.setMimeType(MimeTypes.APPLICATION_MPD)
     }
 
     return itemBuilder.build()
@@ -66,12 +64,10 @@ fun MediaItem.toTrack(): Track? {
     val streamUrl = extras?.getString(EXTRA_STREAM_URL)
         ?: localConfiguration?.uri?.toString()
         ?: return null
-
     val sourceName = extras?.getString(EXTRA_SOURCE_NAME)
-    val source = MusicSource.entries.firstOrNull { it.name == sourceName }
-        ?: MusicSource.RADIO_BROWSER
-
+    val source = MusicSource.entries.firstOrNull { it.name == sourceName } ?: MusicSource.RADIO_BROWSER
     val hasBitrate = extras?.containsKey(EXTRA_BITRATE_KBPS) == true
+    val hasSize = extras?.containsKey(EXTRA_FILE_SIZE_BYTES) == true
 
     return Track(
         id = mediaId,
@@ -87,6 +83,8 @@ fun MediaItem.toTrack(): Track? {
         tags = extras?.getStringArrayList(EXTRA_TAGS)?.toList().orEmpty(),
         country = extras?.getString(EXTRA_COUNTRY),
         bitrateKbps = if (hasBitrate) extras?.getInt(EXTRA_BITRATE_KBPS) else null,
-        lyrics = extras?.getString(EXTRA_LYRICS)
+        lyrics = extras?.getString(EXTRA_LYRICS),
+        formatLabel = extras?.getString(EXTRA_FORMAT_LABEL),
+        fileSizeBytes = if (hasSize) extras?.getLong(EXTRA_FILE_SIZE_BYTES) else null
     )
 }

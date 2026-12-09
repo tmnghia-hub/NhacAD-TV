@@ -14,5 +14,7 @@ data class Track(
     val tags: List<String> = emptyList(),
     val country: String? = null,
     val bitrateKbps: Int? = null,
-    val lyrics: String? = null
+    val lyrics: String? = null,
+    val formatLabel: String? = null,
+    val fileSizeBytes: Long? = null
 )

@@ -33,14 +33,8 @@ private val TvDarkColorScheme = darkColorScheme(
 )
 
 @Composable
-fun TvMusicTheme(
-    content: @Composable () -> Unit
-) {
-    MaterialTheme(
-        colorScheme = TvDarkColorScheme,
-        typography = TvMusicTypography,
-        content = content
-    )
+fun TvMusicTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = TvDarkColorScheme, typography = TvMusicTypography, content = content)
 }
 
 @Preview(device = Devices.TV_1080p, showBackground = true)
@@ -48,27 +42,12 @@ fun TvMusicTheme(
 private fun TvMusicThemePreview() {
     TvMusicTheme {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .padding(horizontal = 48.dp, vertical = 27.dp),
+            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = 48.dp, vertical = 27.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = "TV Music Theme Preview",
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Text(
-                text = "Primary Accent • Radio & On-Demand Audio",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                text = "Secondary Info • VOV, Audius, Jamendo, Internet Archive",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Text(text = "YouTube TV Music Theme", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground)
+            Text(text = "YouTube Red • LIVE Radio & Lossless Audio", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+            Text(text = "Google Drive FLAC/WAV • VOV • Audius • Jamendo • Archive", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

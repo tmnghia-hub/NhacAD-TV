@@ -21,18 +21,11 @@ class NowPlayingViewModel @Inject constructor(
 ) : ViewModel() {
 
     val playbackState: StateFlow<PlaybackState> = playbackConnection.playbackState
-
     val favoriteIds: StateFlow<Set<String>> = musicRepository.observeFavoriteIds()
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = emptySet()
-        )
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     fun togglePlayPause() = playbackConnection.togglePlayPause()
-
     fun seekToNext() = playbackConnection.seekToNext()
-
     fun seekToPrevious() = playbackConnection.seekToPrevious()
 
     fun seekForward10s() {
@@ -49,9 +42,7 @@ class NowPlayingViewModel @Inject constructor(
     }
 
     fun toggleShuffle() = playbackConnection.toggleShuffle()
-
     fun cycleRepeatMode() = playbackConnection.cycleRepeatMode()
-
     fun clearError() = playbackConnection.clearError()
 
     fun playFromQueue(index: Int) {
@@ -61,16 +52,10 @@ class NowPlayingViewModel @Inject constructor(
             playbackConnection.skipToQueueIndex(index)
             viewModelScope.launch {
                 musicRepository.recordPlayHistory(target)
-                if (target.source == MusicSource.RADIO_BROWSER) {
-                    musicRepository.registerRadioClick(target.sourceId)
-                }
+                if (target.source == MusicSource.RADIO_BROWSER) musicRepository.registerRadioClick(target.sourceId)
             }
         }
     }
 
-    fun toggleFavorite(track: Track) {
-        viewModelScope.launch {
-            musicRepository.toggleFavorite(track)
-        }
-    }
+    fun toggleFavorite(track: Track) { viewModelScope.launch { musicRepository.toggleFavorite(track) } }
 }

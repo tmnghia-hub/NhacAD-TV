@@ -3,6 +3,7 @@ package com.example.tvmusic.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +19,7 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
@@ -46,13 +48,8 @@ fun TvTrackListItem(
     isFavorite: Boolean = false,
     onToggleFavorite: (() -> Unit)? = null
 ) {
-    val shape = RoundedCornerShape(12.dp)
-
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+    val shape = RoundedCornerShape(10.dp)
+    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(
             onClick = onClick,
             modifier = Modifier.weight(1f),
@@ -61,93 +58,41 @@ fun TvTrackListItem(
                 containerColor = if (isPlayingNow) TvColors.SurfaceVariant else TvColors.Surface,
                 contentColor = TvColors.TextPrimary,
                 focusedContainerColor = TvColors.SurfaceVariant,
-                focusedContentColor = TvColors.TextPrimary
+                focusedContentColor = TvColors.FocusWhite
             ),
-            scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
-            border = ClickableSurfaceDefaults.border(
-                focusedBorder = Border(
-                    border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
-                    shape = shape
-                )
-            )
+            scale = ClickableSurfaceDefaults.scale(focusedScale = 1.015f),
+            border = ClickableSurfaceDefaults.border(focusedBorder = Border(border = BorderStroke(2.dp, TvColors.FocusWhite), shape = shape))
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (isPlayingNow) {
-                    Icon(
-                        imageVector = Icons.Rounded.GraphicEq,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
-                    )
+                    Icon(imageVector = Icons.Rounded.GraphicEq, contentDescription = null, tint = TvColors.Primary, modifier = Modifier.size(24.dp))
                     Spacer(modifier = Modifier.width(12.dp))
                 } else if (!indexLabel.isNullOrBlank()) {
-                    Text(
-                        text = indexLabel,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.width(28.dp)
-                    )
+                    Text(text = indexLabel, style = MaterialTheme.typography.labelLarge, color = TvColors.TextSecondary, modifier = Modifier.width(28.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                 }
-
-                TvArtworkImage(
-                    artworkUrl = track.artworkUrl,
-                    contentDescription = track.title,
-                    isLive = track.isLive,
-                    modifier = Modifier.size(56.dp),
-                    cornerRadius = 8.dp,
-                    targetSizePx = 160,
-                    showLiveBadge = false
-                )
-
+                TvArtworkImage(track.artworkUrl, track.title, track.isLive, Modifier.size(76.dp, 46.dp), 6.dp, 140, false, track.source)
                 Spacer(modifier = Modifier.width(16.dp))
-
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = track.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = if (isPlayingNow) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "${track.artist} • ${track.source.displayName}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Text(text = track.title, style = MaterialTheme.typography.titleMedium, color = if (isPlayingNow) TvColors.Primary else TvColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(text = "${track.artist} • ${track.source.displayName}", style = MaterialTheme.typography.bodyMedium, color = TvColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-
-                Spacer(modifier = Modifier.width(16.dp))
-
-                Text(
-                    text = if (track.isLive) "LIVE" else formatTrackDuration(track.durationMs),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (track.isLive) TvColors.LiveBadge else MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Spacer(modifier = Modifier.width(12.dp))
+                if (!track.formatLabel.isNullOrBlank()) {
+                    Box(modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(TvColors.SurfaceVariant).padding(horizontal = 8.dp, vertical = 3.dp)) {
+                        Text(text = track.formatLabel, style = MaterialTheme.typography.labelMedium, color = TvColors.Secondary)
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                }
+                Text(text = if (track.isLive) "LIVE" else formatTrackDuration(track.durationMs), style = MaterialTheme.typography.labelLarge, color = if (track.isLive) TvColors.LiveBadge else TvColors.TextSecondary)
             }
         }
-
         if (onToggleFavorite != null) {
             IconButton(
                 onClick = onToggleFavorite,
-                colors = IconButtonDefaults.colors(
-                    containerColor = TvColors.Surface,
-                    contentColor = if (isFavorite) TvColors.LiveBadge else TvColors.TextSecondary,
-                    focusedContainerColor = MaterialTheme.colorScheme.primary,
-                    focusedContentColor = MaterialTheme.colorScheme.onPrimary
-                )
+                colors = IconButtonDefaults.colors(containerColor = TvColors.Surface, contentColor = if (isFavorite) TvColors.LiveBadge else TvColors.TextSecondary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)
             ) {
-                Icon(
-                    imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                    contentDescription = if (isFavorite) "Bỏ yêu thích" else "Thêm yêu thích"
-                )
+                Icon(imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, contentDescription = if (isFavorite) "Bỏ yêu thích" else "Thêm yêu thích")
             }
         }
     }
@@ -159,52 +104,17 @@ fun formatTrackDuration(durationMs: Long): String {
     val hours = totalSeconds / 3600L
     val minutes = (totalSeconds % 3600L) / 60L
     val seconds = totalSeconds % 60L
-    return if (hours > 0L) {
-        String.format(Locale.US, "%d:%02d:%02d", hours, minutes, seconds)
-    } else {
-        String.format(Locale.US, "%02d:%02d", minutes, seconds)
-    }
+    return if (hours > 0L) String.format(Locale.US, "%d:%02d:%02d", hours, minutes, seconds)
+    else String.format(Locale.US, "%02d:%02d", minutes, seconds)
 }
 
 @Preview(device = Devices.TV_1080p, showBackground = true)
 @Composable
 private fun TvTrackListItemPreview() {
-    val sampleTrack = Track(
-        id = "jamendo_101",
-        sourceId = "101",
-        title = "Moonlight Over Hanoi (Acoustic Mix)",
-        artist = "Indie Composer",
-        album = "Evening Sessions",
-        artworkUrl = null,
-        streamUrl = "https://example.com/track.mp3",
-        durationMs = 245_000L,
-        source = MusicSource.JAMENDO,
-        isLive = false
-    )
-
+    val sampleTrack = Track("gdrive_101", "101", "Bài Thánh Ca Buồn (Lossless 24-bit)", "Kho Drive • 45.2 MB", "Drive", null, "https://example.com/1.flac", 245_000L, MusicSource.GOOGLE_DRIVE, formatLabel = "FLAC")
     TvMusicTheme {
-        Column(
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.background)
-                .padding(horizontal = 48.dp, vertical = 27.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            TvTrackListItem(
-                track = sampleTrack,
-                indexLabel = "01",
-                isPlayingNow = true,
-                isFavorite = true,
-                onClick = {},
-                onToggleFavorite = {}
-            )
-            TvTrackListItem(
-                track = sampleTrack.copy(id = "radio_voh", title = "VOH FM 99.9 MHz", isLive = true, source = MusicSource.RADIO_BROWSER),
-                indexLabel = "02",
-                isPlayingNow = false,
-                isFavorite = false,
-                onClick = {},
-                onToggleFavorite = {}
-            )
+        Column(modifier = Modifier.background(TvColors.Background).padding(horizontal = 48.dp, vertical = 27.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            TvTrackListItem(sampleTrack, {}, indexLabel = "01", isPlayingNow = true, isFavorite = true, onToggleFavorite = {})
         }
     }
 }

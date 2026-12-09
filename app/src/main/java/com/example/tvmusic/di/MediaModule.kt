@@ -9,6 +9,7 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.extractor.DefaultExtractorsFactory
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -34,9 +35,9 @@ object MediaModule {
     @OptIn(UnstableApi::class)
     fun provideHttpDataSourceFactory(): DefaultHttpDataSource.Factory {
         return DefaultHttpDataSource.Factory()
-            .setUserAgent("TvMusic/1.0 (AndroidTV; Media3)")
-            .setConnectTimeoutMs(15_000)
-            .setReadTimeoutMs(20_000)
+            .setUserAgent("Mozilla/5.0 (Linux; Android TV) TvMusic/1.1")
+            .setConnectTimeoutMs(10_000)
+            .setReadTimeoutMs(15_000)
             .setAllowCrossProtocolRedirects(true)
     }
 
@@ -48,6 +49,8 @@ object MediaModule {
         httpDataSourceFactory: DefaultHttpDataSource.Factory
     ): MediaSource.Factory {
         val dataSourceFactory = DefaultDataSource.Factory(context, httpDataSourceFactory)
-        return DefaultMediaSourceFactory(dataSourceFactory)
+        val extractorsFactory = DefaultExtractorsFactory()
+            .setConstantBitrateSeekingEnabled(true)
+        return DefaultMediaSourceFactory(dataSourceFactory, extractorsFactory)
     }
 }

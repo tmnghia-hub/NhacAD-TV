@@ -9,21 +9,20 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import dagger.hilt.android.AndroidEntryPoint
+import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory
 import javax.inject.Inject
 
 @AndroidEntryPoint
 class MusicPlaybackService : MediaSessionService() {
 
-    @Inject
-    lateinit var audioAttributes: AudioAttributes
-
-    @Inject
-    lateinit var mediaSourceFactory: MediaSource.Factory
+    @Inject lateinit var audioAttributes: AudioAttributes
+    @Inject lateinit var mediaSourceFactory: MediaSource.Factory
 
     private var player: ExoPlayer? = null
     private var mediaSession: MediaSession? = null
@@ -32,7 +31,11 @@ class MusicPlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
 
-        val exoPlayer = ExoPlayer.Builder(this)
+        val renderersFactory = NextRenderersFactory(this)
+            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+            .setEnableDecoderFallback(true)
+
+        val exoPlayer = ExoPlayer.Builder(this, renderersFactory)
             .setMediaSourceFactory(mediaSourceFactory)
             .setAudioAttributes(audioAttributes, true)
             .setHandleAudioBecomingNoisy(true)
@@ -57,9 +60,7 @@ class MusicPlaybackService : MediaSessionService() {
         mediaSession = sessionBuilder.build()
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
-        return mediaSession
-    }
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         val currentPlayer = mediaSession?.player
@@ -85,7 +86,6 @@ class MusicPlaybackService : MediaSessionService() {
 
     @UnstableApi
     private inner class TvMediaSessionCallback : MediaSession.Callback {
-
         override fun onMediaButtonEvent(
             session: MediaSession,
             controllerInfo: MediaSession.ControllerInfo,
@@ -104,55 +104,33 @@ class MusicPlaybackService : MediaSessionService() {
             val sessionPlayer = session.player
             return when (keyEvent.keyCode) {
                 KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
-                    if (sessionPlayer.isPlaying) {
-                        sessionPlayer.pause()
-                    } else {
+                    if (sessionPlayer.isPlaying) sessionPlayer.pause()
+                    else {
                         if (sessionPlayer.playbackState == Player.STATE_IDLE ||
                             sessionPlayer.playbackState == Player.STATE_ENDED
-                        ) {
-                            sessionPlayer.prepare()
-                        }
+                        ) sessionPlayer.prepare()
                         sessionPlayer.play()
                     }
                     true
                 }
-
                 KeyEvent.KEYCODE_MEDIA_PLAY -> {
                     if (sessionPlayer.playbackState == Player.STATE_IDLE ||
                         sessionPlayer.playbackState == Player.STATE_ENDED
-                    ) {
-                        sessionPlayer.prepare()
-                    }
+                    ) sessionPlayer.prepare()
                     sessionPlayer.play()
                     true
                 }
-
-                KeyEvent.KEYCODE_MEDIA_PAUSE -> {
-                    sessionPlayer.pause()
-                    true
-                }
-
+                KeyEvent.KEYCODE_MEDIA_PAUSE -> { sessionPlayer.pause(); true }
                 KeyEvent.KEYCODE_MEDIA_NEXT -> {
-                    if (sessionPlayer.hasNextMediaItem()) {
-                        sessionPlayer.seekToNextMediaItem()
-                    }
+                    if (sessionPlayer.hasNextMediaItem()) sessionPlayer.seekToNextMediaItem()
                     true
                 }
-
                 KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
-                    if (sessionPlayer.hasPreviousMediaItem()) {
-                        sessionPlayer.seekToPreviousMediaItem()
-                    } else {
-                        sessionPlayer.seekTo(0L)
-                    }
+                    if (sessionPlayer.hasPreviousMediaItem()) sessionPlayer.seekToPreviousMediaItem()
+                    else sessionPlayer.seekTo(0L)
                     true
                 }
-
-                KeyEvent.KEYCODE_MEDIA_STOP -> {
-                    sessionPlayer.stop()
-                    true
-                }
-
+                KeyEvent.KEYCODE_MEDIA_STOP -> { sessionPlayer.stop(); true }
                 else -> super.onMediaButtonEvent(session, controllerInfo, intent)
             }
         }

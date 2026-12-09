@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AddToDrive
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.runtime.Composable
@@ -26,7 +27,8 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
-import coil3.request.crossfade
+import coil3.request.allowRgb565
+import com.example.tvmusic.domain.model.MusicSource
 import com.example.tvmusic.ui.theme.TvColors
 import com.example.tvmusic.ui.theme.TvMusicTheme
 
@@ -36,27 +38,33 @@ fun TvArtworkImage(
     contentDescription: String?,
     isLive: Boolean,
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 12.dp,
-    targetSizePx: Int = 360,
-    showLiveBadge: Boolean = true
+    cornerRadius: Dp = 10.dp,
+    targetSizePx: Int = 280,
+    showLiveBadge: Boolean = true,
+    source: MusicSource? = null,
+    bottomRightLabel: String? = null
 ) {
     val context = LocalContext.current
 
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(cornerRadius))
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(TvColors.SurfaceVariant, TvColors.Surface)
-                )
-            ),
+            .background(Brush.linearGradient(colors = listOf(TvColors.SurfaceVariant, TvColors.Surface))),
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            imageVector = if (isLive) Icons.Rounded.Radio else Icons.Rounded.MusicNote,
+            imageVector = when {
+                isLive -> Icons.Rounded.Radio
+                source == MusicSource.GOOGLE_DRIVE -> Icons.Rounded.AddToDrive
+                else -> Icons.Rounded.MusicNote
+            },
             contentDescription = null,
-            tint = TvColors.TextSecondary.copy(alpha = 0.65f),
-            modifier = Modifier.size(44.dp)
+            tint = when {
+                isLive -> TvColors.Primary.copy(alpha = 0.75f)
+                source == MusicSource.GOOGLE_DRIVE -> TvColors.Secondary.copy(alpha = 0.85f)
+                else -> TvColors.TextSecondary.copy(alpha = 0.65f)
+            },
+            modifier = Modifier.size(42.dp)
         )
 
         if (!artworkUrl.isNullOrBlank()) {
@@ -64,7 +72,7 @@ fun TvArtworkImage(
                 model = ImageRequest.Builder(context)
                     .data(artworkUrl)
                     .size(targetSizePx, targetSizePx)
-                    .crossfade(true)
+                    .allowRgb565(true)
                     .build(),
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Crop,
@@ -74,18 +82,15 @@ fun TvArtworkImage(
 
         if (isLive && showLiveBadge) {
             Box(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(8.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(TvColors.LiveBadge)
-                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).clip(RoundedCornerShape(4.dp)).background(TvColors.LiveBadge).padding(horizontal = 7.dp, vertical = 2.dp)
             ) {
-                Text(
-                    text = "LIVE",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color.White
-                )
+                Text(text = "● TRỰC TIẾP", style = MaterialTheme.typography.labelMedium, color = Color.White)
+            }
+        } else if (!bottomRightLabel.isNullOrBlank()) {
+            Box(
+                modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xCC0F0F0F)).padding(horizontal = 7.dp, vertical = 2.dp)
+            ) {
+                Text(text = bottomRightLabel, style = MaterialTheme.typography.labelMedium, color = Color.White)
             }
         }
     }
@@ -95,17 +100,8 @@ fun TvArtworkImage(
 @Composable
 private fun TvArtworkImagePreview() {
     TvMusicTheme {
-        Box(
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.background)
-                .padding(24.dp)
-        ) {
-            TvArtworkImage(
-                artworkUrl = null,
-                contentDescription = "Radio Artwork",
-                isLive = true,
-                modifier = Modifier.size(180.dp)
-            )
+        Box(modifier = Modifier.background(TvColors.Background).padding(24.dp)) {
+            TvArtworkImage(null, "Radio", true, Modifier.size(240.dp, 135.dp), source = MusicSource.GOOGLE_DRIVE, bottomRightLabel = "FLAC")
         }
     }
 }

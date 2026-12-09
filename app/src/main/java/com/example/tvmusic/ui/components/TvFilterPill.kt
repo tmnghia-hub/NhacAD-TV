@@ -20,45 +20,22 @@ import com.example.tvmusic.ui.theme.TvColors
 import com.example.tvmusic.ui.theme.TvMusicTheme
 
 @Composable
-fun TvFilterPill(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val shape = RoundedCornerShape(50)
-
+fun TvFilterPill(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(8.dp)
     Surface(
         onClick = onClick,
         modifier = modifier,
         shape = ClickableSurfaceDefaults.shape(shape = shape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else TvColors.Surface,
-            contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else TvColors.TextSecondary,
-            focusedContainerColor = MaterialTheme.colorScheme.primary,
-            focusedContentColor = MaterialTheme.colorScheme.onPrimary
+            containerColor = if (selected) TvColors.FocusWhite else TvColors.SurfaceVariant,
+            contentColor = if (selected) TvColors.FocusContentDark else TvColors.TextPrimary,
+            focusedContainerColor = TvColors.FocusWhite,
+            focusedContentColor = TvColors.FocusContentDark
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
-        border = ClickableSurfaceDefaults.border(
-            border = if (selected) {
-                Border(
-                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
-                    shape = shape
-                )
-            } else {
-                Border.None
-            },
-            focusedBorder = Border(
-                border = BorderStroke(2.dp, MaterialTheme.colorScheme.onBackground),
-                shape = shape
-            )
-        )
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f),
+        border = ClickableSurfaceDefaults.border(focusedBorder = Border(border = BorderStroke(2.dp, TvColors.Primary), shape = shape))
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
-        )
+        Text(text = label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp))
     }
 }
 
@@ -66,15 +43,10 @@ fun TvFilterPill(
 @Composable
 private fun TvFilterPillPreview() {
     TvMusicTheme {
-        Row(
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.background)
-                .padding(24.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            TvFilterPill(label = "Tất cả", selected = true, onClick = {})
-            TvFilterPill(label = "Radio trực tuyến", selected = false, onClick = {})
-            TvFilterPill(label = "Audius", selected = false, onClick = {})
+        Row(modifier = Modifier.background(TvColors.Background).padding(24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            TvFilterPill("Tất cả", true, {})
+            TvFilterPill("Google Drive", false, {})
+            TvFilterPill("Radio trực tuyến", false, {})
         }
     }
 }

@@ -25,6 +25,7 @@ import com.example.tvmusic.domain.model.MusicSource
 import com.example.tvmusic.domain.model.SectionStyle
 import com.example.tvmusic.domain.model.Track
 import com.example.tvmusic.ui.navigation.TvOverscan
+import com.example.tvmusic.ui.theme.TvColors
 import com.example.tvmusic.ui.theme.TvMusicTheme
 
 @Composable
@@ -37,49 +38,26 @@ fun SectionRow(
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(horizontal = TvOverscan.Horizontal)) {
-            Text(
-                text = section.title,
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground
-            )
+            Text(text = section.title, style = MaterialTheme.typography.headlineMedium, color = TvColors.TextPrimary)
             if (!section.subtitle.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = section.subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(text = section.subtitle, style = MaterialTheme.typography.bodyMedium, color = TvColors.TextSecondary)
             }
         }
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        val cardWidth = if (section.style == SectionStyle.RADIO_STATION_ROW) 216.dp else 196.dp
-
+        Spacer(modifier = Modifier.height(12.dp))
+        val cardWidth = if (section.style == SectionStyle.RADIO_STATION_ROW) 268.dp else 252.dp
         LazyRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRestorer(),
+            modifier = Modifier.fillMaxWidth().focusRestorer(),
             contentPadding = PaddingValues(horizontal = TvOverscan.Horizontal),
-            horizontalArrangement = Arrangement.spacedBy(20.dp)
+            horizontalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             itemsIndexed(
                 items = section.tracks,
-                key = { _, track -> "${section.id}_${track.id}" }
+                key = { _, track -> "${section.id}_${track.id}" },
+                contentType = { _, _ -> "youtube_track_card" }
             ) { index, track ->
-                val itemModifier = if (index == 0 && firstItemFocusRequester != null) {
-                    Modifier.focusRequester(firstItemFocusRequester)
-                } else {
-                    Modifier
-                }
-
-                TrackCard(
-                    track = track,
-                    onClick = { onTrackClick(track, section.tracks) },
-                    modifier = itemModifier,
-                    isPlayingNow = track.id == currentPlayingTrackId,
-                    cardWidth = cardWidth
-                )
+                val itemModifier = if (index == 0 && firstItemFocusRequester != null) Modifier.focusRequester(firstItemFocusRequester) else Modifier
+                TrackCard(track = track, onClick = { onTrackClick(track, section.tracks) }, modifier = itemModifier, isPlayingNow = track.id == currentPlayingTrackId, cardWidth = cardWidth)
             }
         }
     }
@@ -88,41 +66,11 @@ fun SectionRow(
 @Preview(device = Devices.TV_1080p, showBackground = true)
 @Composable
 private fun SectionRowPreview() {
-    val sampleTracks = (1..5).map { index ->
-        Track(
-            id = "track_$index",
-            sourceId = "$index",
-            title = "Kênh Radio Việt Nam #$index",
-            artist = "Vietnam • MP3 • 128 kbps",
-            album = "Phát trực tiếp",
-            artworkUrl = null,
-            streamUrl = "https://example.com/stream$index.mp3",
-            durationMs = 0L,
-            source = MusicSource.RADIO_BROWSER,
-            isLive = true
-        )
-    }
-
-    val sampleSection = HomeSection(
-        id = "vn_radio",
-        title = "Radio Việt Nam 24/7",
-        subtitle = "VOV, Xone FM, VOH & các kênh phát trực tiếp",
-        source = MusicSource.RADIO_BROWSER,
-        style = SectionStyle.RADIO_STATION_ROW,
-        tracks = sampleTracks
-    )
-
+    val sampleTracks = (1..4).map { Track("track_$it", "$it", "VOV3 Âm nhạc #$it", "Vietnam • AAC", "Live", null, "https://example.com/$it.m3u8", 0L, MusicSource.RADIO_BROWSER, isLive = true) }
+    val sampleSection = HomeSection("vn_radio", "Radio Việt Nam 24/7", "VOV, Xone FM, VOH", MusicSource.RADIO_BROWSER, SectionStyle.RADIO_STATION_ROW, sampleTracks)
     TvMusicTheme {
-        Column(
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.background)
-                .padding(vertical = TvOverscan.Vertical)
-        ) {
-            SectionRow(
-                section = sampleSection,
-                currentPlayingTrackId = "track_1",
-                onTrackClick = { _, _ -> }
-            )
+        Column(modifier = Modifier.background(TvColors.Background).padding(vertical = TvOverscan.Vertical)) {
+            SectionRow(sampleSection, "track_1", { _, _ -> })
         }
     }
 }

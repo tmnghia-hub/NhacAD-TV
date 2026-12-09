@@ -4,6 +4,7 @@ import com.example.tvmusic.data.mapper.toTrackOrNull
 import com.example.tvmusic.data.remote.api.RadioBrowserApi
 import com.example.tvmusic.domain.model.Track
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -17,39 +18,22 @@ class RadioBrowserDataSource @Inject constructor(
         "https://at1.api.radio-browser.info"
     )
 
-    suspend fun getVietnamStations(limit: Int = 35): List<Track> {
-        return withMirrorFailover { baseUrl ->
-            api.getStationsByCountry(
-                url = "$baseUrl/json/stations/bycountrycodeexact/VN",
-                limit = limit
-            )
-        }.mapNotNull { it.toTrackOrNull() }
-    }
+    suspend fun getVietnamStations(limit: Int = 30): List<Track> = withMirrorFailover { baseUrl ->
+        api.getStationsByCountry(url = "$baseUrl/json/stations/bycountrycodeexact/VN", limit = limit)
+    }.mapNotNull { it.toTrackOrNull() }
 
-    suspend fun getTopInternationalStations(limit: Int = 30): List<Track> {
-        return withMirrorFailover { baseUrl ->
-            api.getTopVotedStations(
-                url = "$baseUrl/json/stations/topvote/$limit"
-            )
-        }.mapNotNull { it.toTrackOrNull() }
-    }
+    suspend fun getTopInternationalStations(limit: Int = 25): List<Track> = withMirrorFailover { baseUrl ->
+        api.getTopVotedStations(url = "$baseUrl/json/stations/topvote/$limit")
+    }.mapNotNull { it.toTrackOrNull() }
 
-    suspend fun searchStations(query: String, limit: Int = 30): List<Track> {
-        return withMirrorFailover { baseUrl ->
-            api.searchStations(
-                url = "$baseUrl/json/stations/search",
-                name = query,
-                limit = limit
-            )
-        }.mapNotNull { it.toTrackOrNull() }
-    }
+    suspend fun searchStations(query: String, limit: Int = 25): List<Track> = withMirrorFailover { baseUrl ->
+        api.searchStations(url = "$baseUrl/json/stations/search", name = query, limit = limit)
+    }.mapNotNull { it.toTrackOrNull() }
 
     suspend fun registerClick(stationUuid: String) {
         if (stationUuid.isBlank()) return
         runCatching {
-            withMirrorFailover { baseUrl ->
-                api.registerClick("$baseUrl/json/url/$stationUuid")
-            }
+            withMirrorFailover { baseUrl -> api.registerClick("$baseUrl/json/url/$stationUuid") }
         }
     }
 
@@ -57,7 +41,8 @@ class RadioBrowserDataSource @Inject constructor(
         var lastError: Throwable? = null
         for (baseUrl in mirrors) {
             try {
-                return block(baseUrl)
+                val res = withTimeoutOrNull(4_500L) { block(baseUrl) }
+                if (res != null) return res
             } catch (ce: CancellationException) {
                 throw ce
             } catch (t: Throwable) {

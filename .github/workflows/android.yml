@@ -30,12 +30,13 @@ jobs:
       - name: Configure local.properties
         env:
           JAMENDO_CLIENT_ID: ${{ secrets.JAMENDO_CLIENT_ID }}
+          GOOGLE_DRIVE_API_KEY: ${{ secrets.GOOGLE_DRIVE_API_KEY }}
+          GOOGLE_DRIVE_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_FOLDER_ID }}
         run: |
-          if [ -n "$JAMENDO_CLIENT_ID" ]; then
-            echo "jamendo.clientId=$JAMENDO_CLIENT_ID" > local.properties
-          else
-            touch local.properties
-          fi
+          : > local.properties
+          if [ -n "$JAMENDO_CLIENT_ID" ]; then echo "jamendo.clientId=$JAMENDO_CLIENT_ID" >> local.properties; fi
+          if [ -n "$GOOGLE_DRIVE_API_KEY" ]; then echo "googleDrive.apiKey=$GOOGLE_DRIVE_API_KEY" >> local.properties; fi
+          if [ -n "$GOOGLE_DRIVE_FOLDER_ID" ]; then echo "googleDrive.folderId=$GOOGLE_DRIVE_FOLDER_ID" >> local.properties; fi
 
       - name: Assemble Debug APK
         run: |

@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
@@ -24,6 +27,7 @@ import com.example.tvmusic.ui.screens.home.HomeRoute
 import com.example.tvmusic.ui.screens.home.HomeScreen
 import com.example.tvmusic.ui.screens.home.HomeUiState
 import com.example.tvmusic.ui.screens.library.LibraryRoute
+import com.example.tvmusic.ui.screens.library.LibraryTab
 import com.example.tvmusic.ui.screens.nowplaying.NowPlayingRoute
 import com.example.tvmusic.ui.screens.search.SearchRoute
 import com.example.tvmusic.ui.theme.TvMusicTheme
@@ -36,11 +40,11 @@ fun TvMusicApp(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val currentDestination = TvMusicDestination.entries.firstOrNull { it.route == currentRoute }
-        ?: TvMusicDestination.HOME
+    val currentDestination = TvMusicDestination.entries.firstOrNull { it.route == currentRoute } ?: TvMusicDestination.HOME
 
     val playbackState by playbackConnection.playbackState.collectAsStateWithLifecycle()
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    var requestedLibraryTab by remember { mutableStateOf<LibraryTab?>(null) }
 
     BackHandler(enabled = drawerState.currentValue == DrawerValue.Open) {
         drawerState.setValue(DrawerValue.Closed)
@@ -50,9 +54,7 @@ fun TvMusicApp(
         drawerState.setValue(DrawerValue.Closed)
         if (currentDestination != destination) {
             navController.navigate(destination.route) {
-                popUpTo(navController.graph.findStartDestination().id) {
-                    saveState = true
-                }
+                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                 launchSingleTop = true
                 restoreState = true
             }
@@ -67,29 +69,22 @@ fun TvMusicApp(
         drawerState = drawerState,
         modifier = modifier
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-        ) {
-            NavHost(
-                navController = navController,
-                startDestination = TvMusicDestination.HOME.route
-            ) {
+        Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            NavHost(navController = navController, startDestination = TvMusicDestination.HOME.route) {
                 composable(TvMusicDestination.HOME.route) {
                     HomeRoute(
-                        onOpenNowPlaying = { navigateTo(TvMusicDestination.NOW_PLAYING) }
+                        onOpenNowPlaying = { navigateTo(TvMusicDestination.NOW_PLAYING) },
+                        onOpenGoogleDrive = {
+                            requestedLibraryTab = LibraryTab.GOOGLE_DRIVE
+                            navigateTo(TvMusicDestination.LIBRARY)
+                        }
                     )
                 }
-                composable(TvMusicDestination.SEARCH.route) {
-                    SearchRoute()
-                }
+                composable(TvMusicDestination.SEARCH.route) { SearchRoute() }
                 composable(TvMusicDestination.LIBRARY.route) {
-                    LibraryRoute()
+                    LibraryRoute(requestedTab = requestedLibraryTab, onRequestedTabConsumed = { requestedLibraryTab = null })
                 }
-                composable(TvMusicDestination.NOW_PLAYING.route) {
-                    NowPlayingRoute()
-                }
+                composable(TvMusicDestination.NOW_PLAYING.route) { NowPlayingRoute() }
             }
         }
     }
@@ -99,20 +94,8 @@ fun TvMusicApp(
 @Composable
 private fun TvMusicAppPreview() {
     TvMusicTheme {
-        TvNavigationShell(
-            currentDestination = TvMusicDestination.HOME,
-            nowPlayingTrack = null,
-            isPlaying = false,
-            onSelectDestination = {}
-        ) {
-            HomeScreen(
-                uiState = HomeUiState(isLoading = false),
-                playbackState = PlaybackState(),
-                onSelectSourceFilter = {},
-                onRefresh = {},
-                onTrackClick = { _, _ -> },
-                onOpenNowPlaying = {}
-            )
+        TvNavigationShell(TvMusicDestination.HOME, null, false, {}) {
+            HomeScreen(HomeUiState(isLoading = false), PlaybackState(), {}, {}, {}, { _, _ -> }, {}, {})
         }
     }
 }

@@ -14,8 +14,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Radio
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,26 +71,22 @@ fun TvNavigationShell(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Radio,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(28.dp)
-                    )
+                    Box(
+                        modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(TvColors.Primary),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(imageVector = Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                    }
                     if (isExpanded) {
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = "TV Music",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                        Text(text = "TV Music", style = MaterialTheme.typography.titleLarge, color = TvColors.TextPrimary)
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
                 TvMusicDestination.entries.forEach { destination ->
                     val isSelected = currentDestination == destination
@@ -98,52 +95,28 @@ fun TvNavigationShell(
 
                     NavigationDrawerItem(
                         selected = isSelected,
-                        onClick = {
-                            onSelectDestination(destination)
-                        },
+                        onClick = { onSelectDestination(destination) },
                         leadingContent = {
                             Box(contentAlignment = Alignment.TopEnd) {
-                                Icon(
-                                    imageVector = destination.icon,
-                                    contentDescription = destination.title,
-                                    modifier = Modifier.size(22.dp)
-                                )
+                                Icon(imageVector = destination.icon, contentDescription = destination.title, modifier = Modifier.size(22.dp))
                                 if (showLiveDot) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(8.dp)
-                                            .clip(CircleShape)
-                                            .background(
-                                                if (isPlaying) TvColors.Primary else TvColors.Secondary
-                                            )
-                                    )
+                                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(if (isPlaying) TvColors.Primary else TvColors.Secondary))
                                 }
                             }
                         },
                         supportingContent = if (isExpanded && isNowPlayingItem && nowPlayingTrack != null) {
-                            {
-                                Text(
-                                    text = nowPlayingTrack.title,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                            }
+                            { Text(text = nowPlayingTrack.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium) }
                         } else null,
                         colors = NavigationDrawerItemDefaults.colors(
                             containerColor = Color.Transparent,
                             contentColor = TvColors.TextSecondary,
-                            focusedContainerColor = MaterialTheme.colorScheme.primary,
-                            focusedContentColor = MaterialTheme.colorScheme.onPrimary,
+                            focusedContainerColor = TvColors.FocusWhite,
+                            focusedContentColor = TvColors.FocusContentDark,
                             selectedContainerColor = TvColors.SurfaceVariant,
-                            selectedContentColor = MaterialTheme.colorScheme.primary
+                            selectedContentColor = TvColors.FocusWhite
                         )
                     ) {
-                        Text(
-                            text = destination.title,
-                            maxLines = 1,
-                            style = MaterialTheme.typography.labelLarge
-                        )
+                        Text(text = destination.title, maxLines = 1, style = MaterialTheme.typography.labelLarge)
                     }
                 }
 
@@ -157,38 +130,11 @@ fun TvNavigationShell(
 @Preview(device = Devices.TV_1080p, showBackground = true)
 @Composable
 private fun TvNavigationShellPreview() {
-    val sampleTrack = Track(
-        id = "radio_vov3",
-        sourceId = "vov3",
-        title = "VOV3 Âm nhạc & Giải trí",
-        artist = "Đài Tiếng nói Việt Nam",
-        album = "Phát trực tiếp",
-        artworkUrl = null,
-        streamUrl = "https://example.com/stream.m3u8",
-        durationMs = 0L,
-        source = MusicSource.RADIO_BROWSER,
-        isLive = true
-    )
-
+    val sampleTrack = Track("radio_vov3", "vov3", "VOV3 Âm nhạc", "Vietnam", "Live", null, "https://example.com/s.m3u8", 0L, MusicSource.RADIO_BROWSER, isLive = true)
     TvMusicTheme {
-        TvNavigationShell(
-            currentDestination = TvMusicDestination.HOME,
-            nowPlayingTrack = sampleTrack,
-            isPlaying = true,
-            onSelectDestination = {},
-            drawerState = rememberDrawerState(initialValue = DrawerValue.Open)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
-                    .padding(horizontal = TvOverscan.Horizontal, vertical = TvOverscan.Vertical)
-            ) {
-                Text(
-                    text = "Vùng nội dung chính bên phải (Overscan 48dp x 27dp)",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
+        TvNavigationShell(TvMusicDestination.HOME, sampleTrack, true, {}, drawerState = rememberDrawerState(DrawerValue.Open)) {
+            Box(Modifier.fillMaxSize().background(TvColors.Background).padding(48.dp)) {
+                Text("YouTube TV Navigation Shell", color = TvColors.TextPrimary)
             }
         }
     }

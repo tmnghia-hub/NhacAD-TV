@@ -65,30 +65,14 @@ import com.example.tvmusic.ui.navigation.TvOverscan
 import com.example.tvmusic.ui.theme.TvColors
 import com.example.tvmusic.ui.theme.TvMusicTheme
 
-private val quickKeywords = listOf(
-    "VOV", "Xone FM", "Lofi", "EDM", "Jazz", "Piano", "Acoustic", "Vietnam"
-)
+private val quickKeywords = listOf("FLAC", "VOV", "Xone FM", "Lofi", "EDM", "Jazz", "Piano", "Vietnam")
 
 @Composable
-fun SearchRoute(
-    viewModel: SearchViewModel = hiltViewModel()
-) {
+fun SearchRoute(viewModel: SearchViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val playbackState by viewModel.playbackState.collectAsStateWithLifecycle()
     val favoriteIds by viewModel.favoriteIds.collectAsStateWithLifecycle()
-
-    SearchScreen(
-        uiState = uiState,
-        playbackState = playbackState,
-        favoriteIds = favoriteIds,
-        onQueryChange = viewModel::onQueryChange,
-        onExecuteSearch = viewModel::executeSearch,
-        onClearQuery = viewModel::clearQuery,
-        onSelectSourceFilter = viewModel::selectSourceFilter,
-        onSelectSuggestion = viewModel::searchQuickSuggestion,
-        onTrackClick = viewModel::playTrack,
-        onToggleFavorite = viewModel::toggleFavorite
-    )
+    SearchScreen(uiState, playbackState, favoriteIds, viewModel::onQueryChange, viewModel::executeSearch, viewModel::clearQuery, viewModel::selectSourceFilter, viewModel::searchQuickSuggestion, viewModel::playTrack, viewModel::toggleFavorite)
 }
 
 @Composable
@@ -109,248 +93,91 @@ fun SearchScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     var isInputFocused by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        runCatching { searchFieldFocusRequester.requestFocus() }
-    }
+    LaunchedEffect(Unit) { runCatching { searchFieldFocusRequester.requestFocus() } }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(vertical = TvOverscan.Vertical)
-    ) {
+    Column(modifier = modifier.fillMaxSize().background(TvColors.Background).padding(vertical = TvOverscan.Vertical)) {
         Column(modifier = Modifier.padding(horizontal = TvOverscan.Horizontal)) {
-            Text(
-                text = "Tìm kiếm trên 4 nguồn nhạc",
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
+            Text(text = "Tìm kiếm trên 5 nguồn nhạc", style = MaterialTheme.typography.headlineLarge, color = TvColors.TextPrimary)
+            Spacer(modifier = Modifier.height(14.dp))
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(54.dp)
-                        .background(TvColors.Surface, RoundedCornerShape(12.dp))
-                        .border(
-                            BorderStroke(
-                                width = if (isInputFocused) 2.dp else 1.dp,
-                                color = if (isInputFocused) MaterialTheme.colorScheme.primary else TvColors.BorderMuted
-                            ),
-                            RoundedCornerShape(12.dp)
-                        )
+                    modifier = Modifier.weight(1f).height(54.dp).background(TvColors.Surface, RoundedCornerShape(10.dp))
+                        .border(BorderStroke(if (isInputFocused) 2.dp else 1.dp, if (isInputFocused) TvColors.FocusWhite else TvColors.BorderMuted), RoundedCornerShape(10.dp))
                         .padding(horizontal = 16.dp),
                     contentAlignment = Alignment.CenterStart
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Search,
-                            contentDescription = null,
-                            tint = if (isInputFocused) MaterialTheme.colorScheme.primary else TvColors.TextSecondary
-                        )
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Search, null, tint = if (isInputFocused) TvColors.FocusWhite else TvColors.TextSecondary)
                         Spacer(modifier = Modifier.width(12.dp))
                         Box(modifier = Modifier.weight(1f)) {
-                            if (uiState.query.isEmpty()) {
-                                Text(
-                                    text = "Nhập tên bài hát, nghệ sĩ, đài Radio (VD: VOV, Lofi, Beethoven)...",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = TvColors.TextSecondary
-                                )
-                            }
+                            if (uiState.query.isEmpty()) Text("Tìm bài hát, đài Radio hoặc nhạc Google Drive (VD: FLAC, VOV, Lofi)...", style = MaterialTheme.typography.bodyLarge, color = TvColors.TextSecondary)
                             BasicTextField(
                                 value = uiState.query,
                                 onValueChange = onQueryChange,
                                 singleLine = true,
-                                textStyle = MaterialTheme.typography.titleMedium.copy(
-                                    color = MaterialTheme.colorScheme.onSurface
-                                ),
-                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                textStyle = MaterialTheme.typography.titleMedium.copy(color = TvColors.TextPrimary),
+                                cursorBrush = SolidColor(TvColors.Primary),
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                keyboardActions = KeyboardActions(
-                                    onSearch = {
-                                        keyboardController?.hide()
-                                        onExecuteSearch()
-                                    }
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .focusRequester(searchFieldFocusRequester)
-                                    .onFocusChanged { isInputFocused = it.isFocused }
+                                keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide(); onExecuteSearch() }),
+                                modifier = Modifier.fillMaxWidth().focusRequester(searchFieldFocusRequester).onFocusChanged { isInputFocused = it.isFocused }
                             )
                         }
                     }
                 }
-
                 if (uiState.query.isNotEmpty()) {
-                    IconButton(
-                        onClick = onClearQuery,
-                        colors = IconButtonDefaults.colors(
-                            containerColor = TvColors.Surface,
-                            contentColor = TvColors.TextPrimary,
-                            focusedContainerColor = MaterialTheme.colorScheme.primary,
-                            focusedContentColor = MaterialTheme.colorScheme.onPrimary
-                        )
-                    ) {
-                        Icon(imageVector = Icons.Rounded.Clear, contentDescription = "Xóa")
+                    IconButton(onClick = onClearQuery, colors = IconButtonDefaults.colors(containerColor = TvColors.SurfaceVariant, contentColor = TvColors.TextPrimary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) {
+                        Icon(Icons.Rounded.Clear, "Xóa")
                     }
                 }
-
-                Button(
-                    onClick = {
-                        keyboardController?.hide()
-                        onExecuteSearch()
-                    },
-                    colors = ButtonDefaults.colors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        focusedContainerColor = MaterialTheme.colorScheme.primary,
-                        focusedContentColor = MaterialTheme.colorScheme.onPrimary
-                    )
-                ) {
-                    Text(text = "Tìm kiếm", style = MaterialTheme.typography.labelLarge)
+                Button(onClick = { keyboardController?.hide(); onExecuteSearch() }, colors = ButtonDefaults.colors(containerColor = TvColors.Primary, contentColor = TvColors.OnPrimary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) {
+                    Text("Tìm kiếm", style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
-
         Spacer(modifier = Modifier.height(14.dp))
-
-        LazyRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRestorer(),
-            contentPadding = PaddingValues(horizontal = TvOverscan.Horizontal),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            item(key = "src_all") {
-                TvFilterPill(
-                    label = "Tất cả nguồn",
-                    selected = uiState.sourceFilter == null,
-                    onClick = { onSelectSourceFilter(null) }
-                )
-            }
-            items(MusicSource.entries, key = { it.name }) { source ->
-                TvFilterPill(
-                    label = source.displayName,
-                    selected = uiState.sourceFilter == source,
-                    onClick = { onSelectSourceFilter(source) }
-                )
-            }
+        LazyRow(modifier = Modifier.fillMaxWidth().focusRestorer(), contentPadding = PaddingValues(horizontal = TvOverscan.Horizontal), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            item(key = "src_all") { TvFilterPill("Tất cả nguồn", uiState.sourceFilter == null, { onSelectSourceFilter(null) }) }
+            items(MusicSource.entries, key = { it.name }) { source -> TvFilterPill(source.displayName, uiState.sourceFilter == source, { onSelectSourceFilter(source) }) }
         }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        LazyRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRestorer(),
-            contentPadding = PaddingValues(horizontal = TvOverscan.Horizontal),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
+        Spacer(modifier = Modifier.height(10.dp))
+        LazyRow(modifier = Modifier.fillMaxWidth().focusRestorer(), contentPadding = PaddingValues(horizontal = TvOverscan.Horizontal), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(quickKeywords, key = { it }) { keyword ->
-                TvFilterPill(
-                    label = "# $keyword",
-                    selected = uiState.query.equals(keyword, ignoreCase = true),
-                    onClick = {
-                        keyboardController?.hide()
-                        onSelectSuggestion(keyword)
-                    }
-                )
+                TvFilterPill("# $keyword", uiState.query.equals(keyword, ignoreCase = true)) {
+                    keyboardController?.hide()
+                    onSelectSuggestion(keyword)
+                }
             }
         }
-
-        Spacer(modifier = Modifier.height(18.dp))
-
+        Spacer(modifier = Modifier.height(16.dp))
         Box(modifier = Modifier.weight(1f)) {
             when {
-                uiState.isLoading -> {
-                    TvLoadingState(message = "Đang tìm kiếm trên Radio Browser, Audius, Jamendo & Archive...")
-                }
-
-                uiState.errorMessage != null -> {
-                    TvErrorState(
-                        message = uiState.errorMessage,
-                        onRetry = onExecuteSearch
-                    )
-                }
-
-                uiState.searchResult == null -> {
-                    TvEmptyState(
-                        title = "Chọn gợi ý nhanh hoặc nhập từ khóa",
-                        subtitle = "Ví dụ: VOV, Xone FM, Lofi, EDM, Jazz, Classical"
-                    )
-                }
-
-                uiState.searchResult.isEmpty -> {
-                    TvEmptyState(
-                        title = "Không tìm thấy kết quả cho \"${uiState.searchResult.query}\"",
-                        subtitle = "Thử rút ngắn từ khóa hoặc chuyển sang bộ lọc Tất cả nguồn."
-                    )
-                }
-
-                else -> {
-                    SearchResultsList(
-                        result = uiState.searchResult,
-                        currentPlayingTrackId = playbackState.currentTrack?.id,
-                        favoriteIds = favoriteIds,
-                        onTrackClick = onTrackClick,
-                        onToggleFavorite = onToggleFavorite
-                    )
-                }
+                uiState.isLoading -> TvLoadingState("Đang tìm kiếm trên Google Drive, Radio, Audius, Jamendo & Archive...")
+                uiState.errorMessage != null -> TvErrorState(uiState.errorMessage, onExecuteSearch)
+                uiState.searchResult == null -> TvEmptyState("Chọn gợi ý nhanh hoặc nhập từ khóa", "Ví dụ: FLAC, VOV, Xone FM, Lofi, EDM, Jazz")
+                uiState.searchResult.isEmpty -> TvEmptyState("Không tìm thấy kết quả cho \"${uiState.searchResult.query}\"", "Thử rút ngắn từ khóa hoặc chuyển sang Tất cả nguồn.")
+                else -> SearchResultsList(uiState.searchResult, playbackState.currentTrack?.id, favoriteIds, onTrackClick, onToggleFavorite)
             }
         }
     }
 }
 
 @Composable
-private fun SearchResultsList(
-    result: SearchResult,
-    currentPlayingTrackId: String?,
-    favoriteIds: Set<String>,
-    onTrackClick: (Track, List<Track>) -> Unit,
-    onToggleFavorite: (Track) -> Unit
-) {
+private fun SearchResultsList(result: SearchResult, currentPlayingTrackId: String?, favoriteIds: Set<String>, onTrackClick: (Track, List<Track>) -> Unit, onToggleFavorite: (Track) -> Unit) {
     val groups = listOf(
+        "Google Drive (${result.driveTracks.size})" to result.driveTracks,
         "Đài Radio (${result.radioStations.size})" to result.radioStations,
         "Audius (${result.audiusTracks.size})" to result.audiusTracks,
         "Jamendo (${result.jamendoTracks.size})" to result.jamendoTracks,
         "Internet Archive (${result.archiveTracks.size})" to result.archiveTracks
     ).filter { it.second.isNotEmpty() }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = TvOverscan.Horizontal, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = TvOverscan.Horizontal, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         groups.forEach { (groupTitle, tracks) ->
             item(key = "header_$groupTitle") {
-                Text(
-                    text = groupTitle,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
-                )
+                Text(text = groupTitle, style = MaterialTheme.typography.titleLarge, color = TvColors.Secondary, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
             }
-            itemsIndexed(
-                items = tracks,
-                key = { _, track -> "${groupTitle}_${track.id}" }
-            ) { index, track ->
-                TvTrackListItem(
-                    track = track,
-                    indexLabel = (index + 1).toString().padStart(2, '0'),
-                    isPlayingNow = track.id == currentPlayingTrackId,
-                    isFavorite = track.id in favoriteIds,
-                    onClick = { onTrackClick(track, tracks) },
-                    onToggleFavorite = { onToggleFavorite(track) }
-                )
+            itemsIndexed(items = tracks, key = { _, track -> "${groupTitle}_${track.id}" }, contentType = { _, _ -> "track_list_item" }) { index, track ->
+                TvTrackListItem(track, { onTrackClick(track, tracks) }, indexLabel = (index + 1).toString().padStart(2, '0'), isPlayingNow = track.id == currentPlayingTrackId, isFavorite = track.id in favoriteIds, onToggleFavorite = { onToggleFavorite(track) })
             }
         }
     }
@@ -359,37 +186,6 @@ private fun SearchResultsList(
 @Preview(device = Devices.TV_1080p, showBackground = true)
 @Composable
 private fun SearchScreenPreview() {
-    val sampleTrack = Track(
-        id = "radio_vov3",
-        sourceId = "vov3",
-        title = "VOV3 Âm nhạc & Giải trí",
-        artist = "Vietnam • AAC • 128 kbps",
-        album = "Phát trực tiếp",
-        artworkUrl = null,
-        streamUrl = "https://example.com/vov3.m3u8",
-        durationMs = 0L,
-        source = MusicSource.RADIO_BROWSER,
-        isLive = true
-    )
-
-    TvMusicTheme {
-        SearchScreen(
-            uiState = SearchUiState(
-                query = "VOV",
-                searchResult = SearchResult(
-                    query = "VOV",
-                    radioStations = listOf(sampleTrack)
-                )
-            ),
-            playbackState = PlaybackState(),
-            favoriteIds = setOf("radio_vov3"),
-            onQueryChange = {},
-            onExecuteSearch = {},
-            onClearQuery = {},
-            onSelectSourceFilter = {},
-            onSelectSuggestion = {},
-            onTrackClick = { _, _ -> },
-            onToggleFavorite = {}
-        )
-    }
+    val sampleTrack = Track("gdrive_1", "1", "Tình Khúc Vàng (FLAC)", "Kho Google Drive", "Drive", null, "https://example.com/1.flac", 240_000L, MusicSource.GOOGLE_DRIVE, formatLabel = "FLAC")
+    TvMusicTheme { SearchScreen(SearchUiState("FLAC", searchResult = SearchResult("FLAC", driveTracks = listOf(sampleTrack))), PlaybackState(), setOf("gdrive_1"), {}, {}, {}, {}, {}, { _, _ -> }, {}) }
 }
