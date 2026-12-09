@@ -1,5 +1,5 @@
 <resources>
-    <style name="Theme.TvMusic" parent="android:Theme.Material.NoTitleBar">
+    <style name="Theme.TvMusic" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@android:color/black</item>
     </style>
 </resources>
