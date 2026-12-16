@@ -9,17 +9,20 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import com.example.tvmusic.domain.repository.MusicRepository
 import com.example.tvmusic.player.PlaybackConnection
 import com.example.tvmusic.ui.navigation.TvMusicApp
 import com.example.tvmusic.ui.theme.TvMusicTheme
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-    @Inject
-    lateinit var playbackConnection: PlaybackConnection
+    @Inject lateinit var playbackConnection: PlaybackConnection
+    @Inject lateinit var musicRepository: MusicRepository
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -34,6 +37,13 @@ class MainActivity : ComponentActivity() {
             TvMusicTheme {
                 TvMusicApp(playbackConnection = playbackConnection)
             }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        lifecycleScope.launch {
+            musicRepository.syncDriveIfDue(force = false)
         }
     }
 

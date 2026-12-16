@@ -45,7 +45,6 @@ fun SectionRow(
             }
         }
         Spacer(modifier = Modifier.height(12.dp))
-        val cardWidth = if (section.style == SectionStyle.RADIO_STATION_ROW) 268.dp else 252.dp
         LazyRow(
             modifier = Modifier.fillMaxWidth().focusRestorer(),
             contentPadding = PaddingValues(horizontal = TvOverscan.Horizontal),
@@ -57,7 +56,7 @@ fun SectionRow(
                 contentType = { _, _ -> "youtube_track_card" }
             ) { index, track ->
                 val itemModifier = if (index == 0 && firstItemFocusRequester != null) Modifier.focusRequester(firstItemFocusRequester) else Modifier
-                TrackCard(track = track, onClick = { onTrackClick(track, section.tracks) }, modifier = itemModifier, isPlayingNow = track.id == currentPlayingTrackId, cardWidth = cardWidth)
+                TrackCard(track = track, onClick = { onTrackClick(track, section.tracks) }, modifier = itemModifier, isPlayingNow = track.id == currentPlayingTrackId, cardWidth = 252.dp)
             }
         }
     }
@@ -66,11 +65,11 @@ fun SectionRow(
 @Preview(device = Devices.TV_1080p, showBackground = true)
 @Composable
 private fun SectionRowPreview() {
-    val sampleTracks = (1..4).map { Track("track_$it", "$it", "VOV3 Âm nhạc #$it", "Vietnam • AAC", "Live", null, "https://example.com/$it.m3u8", 0L, MusicSource.RADIO_BROWSER, isLive = true) }
-    val sampleSection = HomeSection("vn_radio", "Radio Việt Nam 24/7", "VOV, Xone FM, VOH", MusicSource.RADIO_BROWSER, SectionStyle.RADIO_STATION_ROW, sampleTracks)
+    val sampleTracks = (1..4).map { Track("gdrive_$it", "$it", "Bài hát Lossless #$it", "Nhạc Trịnh • FLAC", "Nhạc Trịnh", null, "https://example.com/$it.flac", 240_000L, MusicSource.GOOGLE_DRIVE, formatLabel = "FLAC") }
+    val sampleSection = HomeSection("nhac_trinh", "Nhạc Trịnh (Google Drive)", "4 bài hát", MusicSource.GOOGLE_DRIVE, SectionStyle.HORIZONTAL_CARDS, sampleTracks)
     TvMusicTheme {
         Column(modifier = Modifier.background(TvColors.Background).padding(vertical = TvOverscan.Vertical)) {
-            SectionRow(sampleSection, "track_1", { _, _ -> })
+            SectionRow(sampleSection, "gdrive_1", { _, _ -> })
         }
     }
 }

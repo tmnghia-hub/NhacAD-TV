@@ -18,19 +18,27 @@ class GoogleDriveDataSource @Inject constructor(
         "mp3", "flac", "wav", "m4a", "aac", "ogg", "opus", "wma",
         "ape", "alac", "mka", "webm", "ac3", "dts", "dsf", "dff", "aiff", "wv", "amr"
     )
+    private val imageExtensions = setOf("jpg", "jpeg", "png", "webp")
+    private val lyricExtensions = setOf("lrc", "txt")
 
     private val folderRegex = Regex("""/folders/([A-Za-z0-9_-]{10,})""")
     private val fileRegex = Regex("""/file/d/([A-Za-z0-9_-]{10,})""")
     private val idParamRegex = Regex("""[?&]id=([A-Za-z0-9_-]{10,})""")
     private val rawIdRegex = Regex("""^[A-Za-z0-9_-]{18,}$""")
 
+    private data class DriveNode(
+        val id: String,
+        val name: String,
+        val isFolder: Boolean,
+        val sizeBytes: Long? = null
+    )
+
     fun parseEntry(rawInput: String, customTitle: String? = null): DriveEntry? {
         val trimmed = rawInput.trim()
         if (trimmed.isBlank()) return null
 
-        val folderMatch = folderRegex.find(trimmed)
-        if (folderMatch != null) {
-            val id = folderMatch.groupValues[1]
+        folderRegex.find(trimmed)?.let { match ->
+            val id = match.groupValues[1]
             return DriveEntry(
                 id = "gdrive_folder_$id",
                 driveId = id,
@@ -40,9 +48,8 @@ class GoogleDriveDataSource @Inject constructor(
             )
         }
 
-        val fileMatch = fileRegex.find(trimmed) ?: idParamRegex.find(trimmed)
-        if (fileMatch != null) {
-            val id = fileMatch.groupValues[1]
+        (fileRegex.find(trimmed) ?: idParamRegex.find(trimmed))?.let { match ->
+            val id = match.groupValues[1]
             return DriveEntry(
                 id = "gdrive_file_$id",
                 driveId = id,
@@ -67,17 +74,24 @@ class GoogleDriveDataSource @Inject constructor(
 
     suspend fun fetchTracksForEntry(entry: DriveEntry, userApiKey: String): List<Track> {
         val effectiveApiKey = userApiKey.trim().ifBlank { BuildConfig.GOOGLE_DRIVE_API_KEY.trim() }
-
         return if (entry.isFolder) {
             if (effectiveApiKey.isNotBlank()) {
                 val apiTracks = fetchFolderViaApi(entry.driveId, entry.title, effectiveApiKey, 0)
-                if (apiTracks.isNotEmpty()) apiTracks else fetchFolderViaPublicHtml(entry.driveId, entry.title)
+                if (apiTracks.isNotEmpty()) apiTracks else fetchFolderViaPublicHtml(entry.driveId, entry.title, 0)
             } else {
-                fetchFolderViaPublicHtml(entry.driveId, entry.title)
+                fetchFolderViaPublicHtml(entry.driveId, entry.title, 0)
             }
         } else {
             listOf(buildSingleFileTrack(entry.driveId, entry.title))
         }
+    }
+
+    suspend fun fetchTextContent(url: String): String? {
+        return runCatching {
+            val bytes = api.downloadBody(url).bytes()
+            val utf8 = String(bytes, Charsets.UTF_8)
+            utf8.removePrefix("\uFEFF").trim().takeIf { it.isNotBlank() }
+        }.getOrNull()
     }
 
     private suspend fun fetchFolderViaApi(
@@ -87,7 +101,7 @@ class GoogleDriveDataSource @Inject constructor(
         depth: Int
     ): List<Track> {
         if (depth > 2) return emptyList()
-        val tracks = mutableListOf<Track>()
+        val nodes = mutableListOf<DriveNode>()
         var pageToken: String? = null
 
         do {
@@ -97,44 +111,106 @@ class GoogleDriveDataSource @Inject constructor(
                 pageToken = pageToken
             )
             for (file in resp.files) {
-                if (file.mimeType == "application/vnd.google-apps.folder") {
-                    if (depth < 2) {
-                        tracks += fetchFolderViaApi(file.id, file.name.ifBlank { folderTitle }, apiKey, depth + 1)
-                    }
-                } else if (isAudioFile(file.name, file.mimeType)) {
-                    tracks += buildTrackFromDriveMeta(file.id, file.name, folderTitle, file.size?.toLongOrNull())
-                }
+                nodes += DriveNode(
+                    id = file.id,
+                    name = file.name,
+                    isFolder = file.mimeType == "application/vnd.google-apps.folder",
+                    sizeBytes = file.size?.toLongOrNull()
+                )
             }
             pageToken = resp.nextPageToken
-        } while (!pageToken.isNullOrBlank() && tracks.size < 250)
+        } while (!pageToken.isNullOrBlank() && nodes.size < 300)
 
-        return tracks
+        val tracks = buildTracksFromFolderNodes(nodes, folderTitle).toMutableList()
+        if (depth < 2) {
+            for (sub in nodes.filter { it.isFolder }) {
+                tracks += fetchFolderViaApi(sub.id, sub.name.ifBlank { folderTitle }, apiKey, depth + 1)
+                if (tracks.size >= 300) break
+            }
+        }
+        return tracks.distinctBy { it.id }
     }
 
-    private suspend fun fetchFolderViaPublicHtml(folderId: String, folderTitle: String): List<Track> {
+    private suspend fun fetchFolderViaPublicHtml(
+        folderId: String,
+        folderTitle: String,
+        depth: Int
+    ): List<Track> {
+        if (depth > 2) return emptyList()
         val html = runCatching {
-            api.getPublicFolderHtml("https://drive.google.com/embeddedfolderview?id=$folderId#list").string()
+            api.downloadBody("https://drive.google.com/embeddedfolderview?id=$folderId#list").string()
         }.getOrElse { return emptyList() }
 
         val entryPattern = Regex(
-            """id="entry-([A-Za-z0-9_-]{10,})".*?class="flip-entry-title"[^>]*>([^<]+)<""",
-            setOf(RegexOption.DOT_MATCHES_ALL)
-        )
-        val linkPattern = Regex(
-            """href="https://drive\.google\.com/file/d/([A-Za-z0-9_-]{10,})/[^"]*"[^>]*>.*?<div[^>]*class="flip-entry-title"[^>]*>([^<]+)<""",
+            """id="entry-([A-Za-z0-9_-]{10,})".*?href="([^"]+)".*?class="flip-entry-title"[^>]*>([^<]+)<""",
             setOf(RegexOption.DOT_MATCHES_ALL)
         )
 
-        val matches = entryPattern.findAll(html).toList().ifEmpty { linkPattern.findAll(html).toList() }
-        val results = mutableListOf<Track>()
-        for (m in matches) {
+        val nodes = entryPattern.findAll(html).map { m ->
             val id = m.groupValues[1]
-            val rawName = decodeHtmlEntities(m.groupValues[2].trim())
-            if (isAudioFile(rawName, "") || !rawName.contains('.')) {
-                results += buildTrackFromDriveMeta(id, rawName, folderTitle, null)
+            val href = m.groupValues[2]
+            val title = decodeHtmlEntities(m.groupValues[3].trim())
+            DriveNode(
+                id = id,
+                name = title,
+                isFolder = href.contains("/folders/", ignoreCase = true)
+            )
+        }.toList()
+
+        val tracks = buildTracksFromFolderNodes(nodes, folderTitle).toMutableList()
+        if (depth < 2) {
+            for (sub in nodes.filter { it.isFolder }) {
+                tracks += fetchFolderViaPublicHtml(sub.id, sub.name.ifBlank { folderTitle }, depth + 1)
+                if (tracks.size >= 250) break
             }
         }
-        return results.distinctBy { it.id }
+        return tracks.distinctBy { it.id }
+    }
+
+    private fun buildTracksFromFolderNodes(
+        nodes: List<DriveNode>,
+        folderName: String
+    ): List<Track> {
+        val files = nodes.filter { !it.isFolder }
+        val imagesByBase = mutableMapOf<String, String>()
+        var folderDefaultImageUrl: String? = null
+        val lyricsByBase = mutableMapOf<String, Pair<String, String>>() // base -> (ext, id)
+
+        for (f in files) {
+            val ext = f.name.substringAfterLast('.', "").lowercase()
+            val base = f.name.substringBeforeLast('.').lowercase().trim()
+            if (ext in imageExtensions) {
+                val thumbUrl = buildThumbnailUrl(f.id)
+                imagesByBase[base] = thumbUrl
+                if (folderDefaultImageUrl == null || base in setOf("cover", "folder", "front", "artwork", "album", "thumb")) {
+                    folderDefaultImageUrl = thumbUrl
+                }
+            } else if (ext in lyricExtensions) {
+                val existing = lyricsByBase[base]
+                if (existing == null || ext == "lrc") {
+                    lyricsByBase[base] = ext to f.id
+                }
+            }
+        }
+
+        val audioFiles = files.filter { file ->
+            val ext = file.name.substringAfterLast('.', "").lowercase()
+            ext in audioExtensions || !file.name.contains('.')
+        }
+
+        return audioFiles.map { audio ->
+            val base = audio.name.substringBeforeLast('.').lowercase().trim()
+            val artworkUrl = imagesByBase[base] ?: folderDefaultImageUrl
+            val lyricId = lyricsByBase[base]?.second
+            buildTrackFromDriveMeta(
+                fileId = audio.id,
+                fileName = audio.name,
+                folderName = folderName,
+                sizeBytes = audio.sizeBytes,
+                artworkUrl = artworkUrl,
+                lyricsUrl = lyricId?.let(::buildDirectStreamUrl)
+            )
+        }
     }
 
     private suspend fun buildSingleFileTrack(fileId: String, fallbackTitle: String): Track {
@@ -144,14 +220,23 @@ class GoogleDriveDataSource @Inject constructor(
             extractFileNameFromDisposition(head.headers()["Content-Disposition"])
         }.getOrNull()
 
-        return buildTrackFromDriveMeta(fileId, detectedName?.takeIf { it.isNotBlank() } ?: fallbackTitle, "Google Drive", null)
+        return buildTrackFromDriveMeta(
+            fileId = fileId,
+            fileName = detectedName?.takeIf { it.isNotBlank() } ?: fallbackTitle,
+            folderName = "Google Drive",
+            sizeBytes = null,
+            artworkUrl = null,
+            lyricsUrl = null
+        )
     }
 
     private fun buildTrackFromDriveMeta(
         fileId: String,
         fileName: String,
         folderName: String,
-        sizeBytes: Long?
+        sizeBytes: Long?,
+        artworkUrl: String?,
+        lyricsUrl: String?
     ): Track {
         val ext = fileName.substringAfterLast('.', "").lowercase()
         val formatLabel = resolveFormatLabel(ext)
@@ -174,12 +259,13 @@ class GoogleDriveDataSource @Inject constructor(
             title = cleanTitle,
             artist = artistLine,
             album = folderName,
-            artworkUrl = null,
+            artworkUrl = artworkUrl,
             streamUrl = buildDirectStreamUrl(fileId),
             durationMs = 0L,
             source = MusicSource.GOOGLE_DRIVE,
             isLive = false,
             tags = listOfNotNull(formatLabel, "Google Drive"),
+            lyricsUrl = lyricsUrl,
             formatLabel = formatLabel ?: "AUDIO",
             fileSizeBytes = sizeBytes
         )
@@ -188,12 +274,8 @@ class GoogleDriveDataSource @Inject constructor(
     fun buildDirectStreamUrl(fileId: String): String =
         "https://drive.usercontent.google.com/download?id=$fileId&export=download&confirm=t"
 
-    private fun isAudioFile(fileName: String, mimeType: String): Boolean {
-        val ext = fileName.substringAfterLast('.', "").lowercase()
-        if (ext in audioExtensions) return true
-        if (mimeType.startsWith("audio/")) return true
-        return mimeType in setOf("application/ogg", "application/x-flac", "video/webm")
-    }
+    fun buildThumbnailUrl(fileId: String): String =
+        "https://drive.google.com/thumbnail?id=$fileId&sz=w600"
 
     private fun resolveFormatLabel(ext: String): String? = when (ext) {
         "flac" -> "FLAC"

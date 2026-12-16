@@ -9,12 +9,13 @@ data class Track(
     val artworkUrl: String?,
     val streamUrl: String,
     val durationMs: Long,
-    val source: MusicSource,
+    val source: MusicSource = MusicSource.GOOGLE_DRIVE,
     val isLive: Boolean = false,
     val tags: List<String> = emptyList(),
     val country: String? = null,
     val bitrateKbps: Int? = null,
     val lyrics: String? = null,
+    val lyricsUrl: String? = null,
     val formatLabel: String? = null,
     val fileSizeBytes: Long? = null
 )

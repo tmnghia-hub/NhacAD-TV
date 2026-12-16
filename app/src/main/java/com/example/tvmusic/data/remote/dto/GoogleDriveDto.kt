@@ -13,5 +13,6 @@ data class GoogleDriveFileDto(
     val id: String = "",
     val name: String = "",
     val mimeType: String = "",
-    val size: String? = null
+    val size: String? = null,
+    val thumbnailLink: String? = null
 )

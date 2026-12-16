@@ -96,10 +96,11 @@ private fun TvMusicAppPreview() {
     TvMusicTheme {
         TvNavigationShell(TvMusicDestination.HOME, null, false, {}) {
             HomeScreen(
-                uiState = HomeUiState(isLoading = false),
+                uiState = HomeUiState(),
                 playbackState = PlaybackState(),
-                onSelectSourceFilter = {},
-                onRefresh = {},
+                onSelectSectionFilter = {},
+                onSyncNow = {},
+                onToggleAutoSync = {},
                 onTrackClick = { _, _ -> },
                 onOpenNowPlaying = {},
                 onOpenGoogleDrive = {}

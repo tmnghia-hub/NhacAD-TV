@@ -3,12 +3,12 @@ package com.example.tvmusic.data.local
 import androidx.annotation.Keep
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.example.tvmusic.domain.model.DriveEntry
-import com.example.tvmusic.domain.model.HomeSection
 import com.example.tvmusic.domain.model.MusicSource
-import com.example.tvmusic.domain.model.SectionStyle
 import com.example.tvmusic.domain.model.Track
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -30,25 +30,15 @@ data class StoredTrackDto(
     val artworkUrl: String? = null,
     val streamUrl: String,
     val durationMs: Long,
-    val sourceName: String,
+    val sourceName: String = MusicSource.GOOGLE_DRIVE.name,
     val isLive: Boolean = false,
     val tags: List<String> = emptyList(),
     val country: String? = null,
     val bitrateKbps: Int? = null,
     val lyrics: String? = null,
+    val lyricsUrl: String? = null,
     val formatLabel: String? = null,
     val fileSizeBytes: Long? = null
-)
-
-@Keep
-@Serializable
-data class StoredHomeSectionDto(
-    val id: String,
-    val title: String,
-    val subtitle: String? = null,
-    val sourceName: String? = null,
-    val styleName: String = SectionStyle.HORIZONTAL_CARDS.name,
-    val tracks: List<StoredTrackDto> = emptyList()
 )
 
 @Keep
@@ -69,11 +59,12 @@ class LocalLibraryDataSource @Inject constructor(
 ) {
     private val favoritesKey = stringPreferencesKey("favorite_tracks_json")
     private val recentKey = stringPreferencesKey("recent_tracks_json")
-    private val cachedHomeKey = stringPreferencesKey("cached_home_sections_json")
     private val driveEntriesKey = stringPreferencesKey("drive_entries_json")
     private val driveTracksKey = stringPreferencesKey("drive_tracks_json")
     private val driveApiKeyPref = stringPreferencesKey("drive_api_key")
-    private val maxRecentCount = 50
+    private val autoSyncPref = booleanPreferencesKey("drive_auto_sync_enabled")
+    private val lastSyncMsPref = longPreferencesKey("drive_last_sync_ms")
+    private val maxRecentCount = 60
 
     fun observeFavorites(): Flow<List<Track>> = dataStore.data.map { decodeTracks(it[favoritesKey]) }
     fun observeFavoriteIds(): Flow<Set<String>> = observeFavorites().map { tracks -> tracks.map { it.id }.toSet() }
@@ -81,8 +72,8 @@ class LocalLibraryDataSource @Inject constructor(
     suspend fun toggleFavorite(track: Track) {
         dataStore.edit { prefs ->
             val current = decodeTracks(prefs[favoritesKey]).toMutableList()
-            val existingIndex = current.indexOfFirst { it.id == track.id }
-            if (existingIndex >= 0) current.removeAt(existingIndex) else current.add(0, track)
+            val idx = current.indexOfFirst { it.id == track.id }
+            if (idx >= 0) current.removeAt(idx) else current.add(0, track)
             prefs[favoritesKey] = encodeTracks(current)
         }
     }
@@ -98,47 +89,28 @@ class LocalLibraryDataSource @Inject constructor(
         }
     }
 
-    suspend fun getCachedHomeSections(): List<HomeSection> {
-        val raw = dataStore.data.first()[cachedHomeKey] ?: return emptyList()
-        return runCatching {
-            json.decodeFromString<List<StoredHomeSectionDto>>(raw).map { dto ->
-                HomeSection(
-                    id = dto.id,
-                    title = dto.title,
-                    subtitle = dto.subtitle,
-                    source = dto.sourceName?.let { name -> MusicSource.entries.firstOrNull { it.name == name } },
-                    style = SectionStyle.entries.firstOrNull { it.name == dto.styleName } ?: SectionStyle.HORIZONTAL_CARDS,
-                    tracks = dto.tracks.map { it.toDomain() }
-                )
-            }
-        }.getOrDefault(emptyList())
-    }
-
-    suspend fun saveCachedHomeSections(sections: List<HomeSection>) {
-        if (sections.isEmpty()) return
-        val dtos = sections.map { s ->
-            StoredHomeSectionDto(
-                id = s.id,
-                title = s.title,
-                subtitle = s.subtitle,
-                sourceName = s.source?.name,
-                styleName = s.style.name,
-                tracks = s.tracks.take(20).map { it.toStored() }
-            )
-        }
-        dataStore.edit { prefs -> prefs[cachedHomeKey] = json.encodeToString(dtos) }
-    }
-
     fun observeDriveEntries(): Flow<List<DriveEntry>> = dataStore.data.map { decodeDriveEntries(it[driveEntriesKey]) }
     fun observeDriveTracks(): Flow<List<Track>> = dataStore.data.map { decodeTracks(it[driveTracksKey]) }
     fun observeDriveApiKey(): Flow<String> = dataStore.data.map { it[driveApiKeyPref].orEmpty() }
+    fun observeAutoSyncEnabled(): Flow<Boolean> = dataStore.data.map { it[autoSyncPref] ?: true }
+    fun observeLastSyncTimeMs(): Flow<Long> = dataStore.data.map { it[lastSyncMsPref] ?: 0L }
 
     suspend fun getDriveEntriesSnapshot(): List<DriveEntry> = decodeDriveEntries(dataStore.data.first()[driveEntriesKey])
     suspend fun getDriveTracksSnapshot(): List<Track> = decodeTracks(dataStore.data.first()[driveTracksKey])
     suspend fun getDriveApiKeySnapshot(): String = dataStore.data.first()[driveApiKeyPref].orEmpty()
+    suspend fun isAutoSyncEnabledSnapshot(): Boolean = dataStore.data.first()[autoSyncPref] ?: true
+    suspend fun getLastSyncTimeMsSnapshot(): Long = dataStore.data.first()[lastSyncMsPref] ?: 0L
 
     suspend fun saveDriveApiKey(apiKey: String) {
         dataStore.edit { prefs -> prefs[driveApiKeyPref] = apiKey.trim() }
+    }
+
+    suspend fun setAutoSyncEnabled(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[autoSyncPref] = enabled }
+    }
+
+    suspend fun updateLastSyncTimeMs(timeMs: Long) {
+        dataStore.edit { prefs -> prefs[lastSyncMsPref] = timeMs }
     }
 
     suspend fun upsertDriveEntry(entry: DriveEntry, tracksForEntry: List<Track>) {
@@ -155,15 +127,17 @@ class LocalLibraryDataSource @Inject constructor(
             existingTracks.removeAll { it.id in newIds }
             existingTracks.addAll(0, tracksForEntry)
             prefs[driveTracksKey] = encodeTracks(existingTracks)
+            prefs[lastSyncMsPref] = System.currentTimeMillis()
         }
     }
 
-    suspend fun replaceAllDriveTracks(entries: List<DriveEntry>, allTracks: List<Track>) {
+    suspend fun replaceAllDriveTracks(entries: List<DriveEntry>, allTracks: List<Track>, syncTimeMs: Long) {
         dataStore.edit { prefs ->
             prefs[driveEntriesKey] = json.encodeToString(entries.map {
                 StoredDriveEntryDto(it.id, it.driveId, it.title, it.isFolder, it.originalUrl, it.trackCount)
             })
             prefs[driveTracksKey] = encodeTracks(allTracks)
+            prefs[lastSyncMsPref] = syncTimeMs
         }
     }
 
@@ -202,15 +176,16 @@ class LocalLibraryDataSource @Inject constructor(
     private fun StoredTrackDto.toDomain(): Track = Track(
         id = id, sourceId = sourceId, title = title, artist = artist, album = album,
         artworkUrl = artworkUrl, streamUrl = streamUrl, durationMs = durationMs,
-        source = MusicSource.entries.firstOrNull { it.name == sourceName } ?: MusicSource.RADIO_BROWSER,
-        isLive = isLive, tags = tags, country = country, bitrateKbps = bitrateKbps,
-        lyrics = lyrics, formatLabel = formatLabel, fileSizeBytes = fileSizeBytes
+        source = MusicSource.GOOGLE_DRIVE, isLive = false, tags = tags, country = country,
+        bitrateKbps = bitrateKbps, lyrics = lyrics, lyricsUrl = lyricsUrl,
+        formatLabel = formatLabel, fileSizeBytes = fileSizeBytes
     )
 
     private fun Track.toStored(): StoredTrackDto = StoredTrackDto(
         id = id, sourceId = sourceId, title = title, artist = artist, album = album,
         artworkUrl = artworkUrl, streamUrl = streamUrl, durationMs = durationMs,
-        sourceName = source.name, isLive = isLive, tags = tags, country = country,
-        bitrateKbps = bitrateKbps, lyrics = lyrics, formatLabel = formatLabel, fileSizeBytes = fileSizeBytes
+        sourceName = source.name, isLive = false, tags = tags, country = country,
+        bitrateKbps = bitrateKbps, lyrics = lyrics, lyricsUrl = lyricsUrl,
+        formatLabel = formatLabel, fileSizeBytes = fileSizeBytes
     )
 }

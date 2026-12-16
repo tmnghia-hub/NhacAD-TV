@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,25 +52,19 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.tv.material3.Border
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
-import androidx.tv.material3.Card
-import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.IconButton
 import androidx.tv.material3.IconButtonDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import com.example.tvmusic.domain.model.Album
 import com.example.tvmusic.domain.model.DriveEntry
 import com.example.tvmusic.domain.model.MusicSource
 import com.example.tvmusic.domain.model.PlaybackState
 import com.example.tvmusic.domain.model.Track
-import com.example.tvmusic.ui.components.TvArtworkImage
 import com.example.tvmusic.ui.components.TvEmptyState
 import com.example.tvmusic.ui.components.TvFilterPill
-import com.example.tvmusic.ui.components.TvLoadingState
 import com.example.tvmusic.ui.components.TvTrackListItem
 import com.example.tvmusic.ui.navigation.TvOverscan
 import com.example.tvmusic.ui.theme.TvColors
@@ -82,7 +77,21 @@ fun LibraryRoute(requestedTab: LibraryTab? = null, onRequestedTabConsumed: () ->
     LaunchedEffect(requestedTab) {
         if (requestedTab != null) { viewModel.selectTab(requestedTab); onRequestedTabConsumed() }
     }
-    LibraryScreen(uiState, playbackState, viewModel::selectTab, viewModel::onDriveInputUrlChange, viewModel::onDriveInputTitleChange, viewModel::addGoogleDriveLink, viewModel::refreshGoogleDrive, viewModel::removeDriveEntry, viewModel::saveDriveApiKey, viewModel::selectAlbum, viewModel::playAll, viewModel::playTrack, viewModel::toggleFavorite)
+    LibraryScreen(
+        uiState = uiState,
+        playbackState = playbackState,
+        onSelectTab = viewModel::selectTab,
+        onDriveUrlChange = viewModel::onDriveInputUrlChange,
+        onDriveTitleChange = viewModel::onDriveInputTitleChange,
+        onAddDriveLink = viewModel::addGoogleDriveLink,
+        onRefreshDrive = viewModel::refreshGoogleDrive,
+        onToggleAutoSync = viewModel::toggleAutoSync,
+        onRemoveDriveEntry = viewModel::removeDriveEntry,
+        onSaveDriveApiKey = viewModel::saveDriveApiKey,
+        onPlayAll = viewModel::playAll,
+        onTrackClick = viewModel::playTrack,
+        onToggleFavorite = viewModel::toggleFavorite
+    )
 }
 
 @Composable
@@ -94,9 +103,9 @@ fun LibraryScreen(
     onDriveTitleChange: (String) -> Unit,
     onAddDriveLink: () -> Unit,
     onRefreshDrive: () -> Unit,
+    onToggleAutoSync: () -> Unit,
     onRemoveDriveEntry: (String) -> Unit,
     onSaveDriveApiKey: (String) -> Unit,
-    onSelectAlbum: (Album) -> Unit,
     onPlayAll: (List<Track>) -> Unit,
     onTrackClick: (Track, List<Track>) -> Unit,
     onToggleFavorite: (Track) -> Unit,
@@ -108,34 +117,42 @@ fun LibraryScreen(
 
     Column(modifier = modifier.fillMaxSize().background(TvColors.Background).padding(vertical = TvOverscan.Vertical)) {
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = TvOverscan.Horizontal), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(text = "Thư viện & Kho Google Drive", style = MaterialTheme.typography.headlineLarge, color = TvColors.TextPrimary)
-            val activeList = when (uiState.selectedTab) {
-                LibraryTab.GOOGLE_DRIVE -> uiState.driveTracks
-                LibraryTab.FAVORITES -> uiState.favorites
-                LibraryTab.RECENT -> uiState.recentTracks
-                LibraryTab.ALBUMS -> uiState.selectedAlbumTracks
-            }
-            if (activeList.isNotEmpty()) {
-                Button(onClick = { onPlayAll(activeList) }, colors = ButtonDefaults.colors(containerColor = TvColors.Primary, contentColor = TvColors.OnPrimary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) {
-                    Icon(Icons.Rounded.PlayArrow, null)
+            Text(text = "Kho nhạc Google Drive", style = MaterialTheme.typography.headlineLarge, color = TvColors.TextPrimary)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Button(
+                    onClick = onToggleAutoSync,
+                    colors = ButtonDefaults.colors(containerColor = TvColors.SurfaceVariant, contentColor = if (uiState.autoSyncEnabled) TvColors.Secondary else TvColors.TextSecondary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)
+                ) {
+                    Icon(Icons.Rounded.Sync, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Phát tất cả (${activeList.size})")
+                    Text(if (uiState.autoSyncEnabled) "Tự đồng bộ: Bật" else "Tự đồng bộ: Tắt")
+                }
+                val activeList = when (uiState.selectedTab) {
+                    LibraryTab.GOOGLE_DRIVE -> uiState.driveTracks
+                    LibraryTab.FAVORITES -> uiState.favorites
+                    LibraryTab.RECENT -> uiState.recentTracks
+                }
+                if (activeList.isNotEmpty()) {
+                    Button(onClick = { onPlayAll(activeList) }, colors = ButtonDefaults.colors(containerColor = TvColors.Primary, contentColor = TvColors.OnPrimary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) {
+                        Icon(Icons.Rounded.PlayArrow, null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Phát tất cả (${activeList.size})")
+                    }
                 }
             }
         }
         Spacer(modifier = Modifier.height(14.dp))
         LazyRow(modifier = Modifier.fillMaxWidth().focusRestorer(), contentPadding = PaddingValues(horizontal = TvOverscan.Horizontal), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             itemsIndexed(LibraryTab.entries, key = { _, tab -> tab.name }) { index, tab ->
-                TvFilterPill(tab.title, uiState.selectedTab == tab, { onSelectTab(tab) }, if (index == 0) Modifier.focusRequester(firstTabFocusRequester) else Modifier)
+                TvFilterPill(label = tab.title, selected = uiState.selectedTab == tab, onClick = { onSelectTab(tab) }, modifier = if (index == 0) Modifier.focusRequester(firstTabFocusRequester) else Modifier)
             }
         }
         Spacer(modifier = Modifier.height(16.dp))
         Box(modifier = Modifier.weight(1f)) {
             when (uiState.selectedTab) {
                 LibraryTab.GOOGLE_DRIVE -> GoogleDriveTabContent(uiState, playbackState.currentTrack?.id, favoriteIds, onDriveUrlChange, onDriveTitleChange, onAddDriveLink, onRefreshDrive, onRemoveDriveEntry, onSaveDriveApiKey, onTrackClick, onToggleFavorite)
-                LibraryTab.FAVORITES -> if (uiState.favorites.isEmpty()) TvEmptyState("Chưa có bài hát hoặc đài yêu thích", "Bấm biểu tượng trái tim ở màn hình Đang phát hoặc Tìm kiếm để lưu vào đây.") else TrackLibraryList(uiState.favorites, playbackState.currentTrack?.id, favoriteIds, onTrackClick, onToggleFavorite)
-                LibraryTab.RECENT -> if (uiState.recentTracks.isEmpty()) TvEmptyState("Chưa có lịch sử phát", "Các đài Radio và bài hát bạn vừa nghe sẽ tự động hiển thị tại đây.") else TrackLibraryList(uiState.recentTracks, playbackState.currentTrack?.id, favoriteIds, onTrackClick, onToggleFavorite)
-                LibraryTab.ALBUMS -> AlbumsTabContent(uiState, playbackState.currentTrack?.id, favoriteIds, onSelectAlbum, onTrackClick, onToggleFavorite)
+                LibraryTab.FAVORITES -> if (uiState.favorites.isEmpty()) TvEmptyState("Chưa có bài hát yêu thích", "Bấm biểu tượng trái tim ở màn hình Đang phát hoặc Tìm kiếm để lưu vào đây.") else TrackLibraryList(uiState.favorites, playbackState.currentTrack?.id, favoriteIds, onTrackClick, onToggleFavorite)
+                LibraryTab.RECENT -> if (uiState.recentTracks.isEmpty()) TvEmptyState("Chưa có lịch sử phát", "Các bài hát Google Drive bạn vừa nghe sẽ tự động hiển thị tại đây.") else TrackLibraryList(uiState.recentTracks, playbackState.currentTrack?.id, favoriteIds, onTrackClick, onToggleFavorite)
             }
         }
     }
@@ -162,8 +179,8 @@ private fun GoogleDriveTabContent(
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = TvOverscan.Horizontal, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item(key = "drive_input_panel") {
             Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(TvColors.Surface).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Thêm link Thư mục hoặc File nhạc Google Drive (FLAC, WAV, ALAC, MP3, M4A, OGG, OPUS, AC3, DTS...)", style = MaterialTheme.typography.titleMedium, color = TvColors.TextPrimary)
-                Text("Mẹo: Bật chia sẻ 'Bất kỳ ai có đường liên kết' trên Drive, rồi dán link (hoặc dùng app Google TV trên điện thoại để dán nhanh).", style = MaterialTheme.typography.bodyMedium, color = TvColors.TextSecondary)
+                Text("Dán link Thư mục hoặc File nhạc Google Drive (hỗ trợ FLAC, WAV, ALAC, MP3, M4A, OGG, OPUS, AC3, DTS + ảnh bìa & lời .lrc)", style = MaterialTheme.typography.titleMedium, color = TvColors.TextPrimary)
+                Text("Mẹo: Chia sẻ thư mục Google Drive ở chế độ 'Bất kỳ ai có đường liên kết'. App sẽ tự quét cả thư mục con khi có nhạc mới.", style = MaterialTheme.typography.bodyMedium, color = TvColors.TextSecondary)
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     TvTextInputBox(uiState.driveInputUrl, onDriveUrlChange, "Dán link Drive (https://drive.google.com/drive/folders/...) hoặc ID", ImeAction.Done, { keyboardController?.hide(); onAddDriveLink() }, Modifier.weight(1.4f))
                     TvTextInputBox(uiState.driveInputTitle, onDriveTitleChange, "Tên gợi nhớ (tùy chọn)", ImeAction.Done, { keyboardController?.hide(); onAddDriveLink() }, Modifier.weight(0.6f))
@@ -242,48 +259,10 @@ private fun TrackLibraryList(tracks: List<Track>, currentPlayingTrackId: String?
     }
 }
 
-@Composable
-private fun AlbumsTabContent(uiState: LibraryUiState, currentPlayingTrackId: String?, favoriteIds: Set<String>, onSelectAlbum: (Album) -> Unit, onTrackClick: (Track, List<Track>) -> Unit, onToggleFavorite: (Track) -> Unit) {
-    when {
-        uiState.isLoadingAlbums && uiState.albums.isEmpty() -> TvLoadingState("Đang tải danh sách Album Jamendo...")
-        uiState.albums.isEmpty() -> TvEmptyState("Chưa tải được Album Jamendo", "Hãy kiểm tra JAMENDO_CLIENT_ID trong local.properties / GitHub Secrets hoặc kết nối mạng.")
-        else -> {
-            Column(modifier = Modifier.fillMaxSize()) {
-                LazyRow(modifier = Modifier.fillMaxWidth().focusRestorer(), contentPadding = PaddingValues(horizontal = TvOverscan.Horizontal), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    items(uiState.albums, key = { it.id }) { album ->
-                        val isSelected = uiState.selectedAlbum?.id == album.id
-                        val shape = RoundedCornerShape(12.dp)
-                        Card(
-                            onClick = { onSelectAlbum(album) },
-                            modifier = Modifier.width(200.dp),
-                            shape = CardDefaults.shape(shape = shape),
-                            colors = CardDefaults.colors(containerColor = if (isSelected) TvColors.SurfaceVariant else TvColors.Surface, focusedContainerColor = TvColors.SurfaceVariant),
-                            border = CardDefaults.border(
-                                border = if (isSelected) Border(border = BorderStroke(2.dp, TvColors.Secondary), shape = shape) else Border.None,
-                                focusedBorder = Border(border = BorderStroke(2.5.dp, TvColors.FocusWhite), shape = shape)
-                            )
-                        ) {
-                            Column(modifier = Modifier.padding(10.dp)) {
-                                TvArtworkImage(album.artworkUrl, album.title, false, Modifier.fillMaxWidth().height(112.dp), targetSizePx = 260)
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(album.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(album.artist, style = MaterialTheme.typography.bodyMedium, color = TvColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-                if (uiState.isLoadingAlbums) TvLoadingState("Đang tải bài hát trong album...")
-                else TrackLibraryList(uiState.selectedAlbumTracks, currentPlayingTrackId, favoriteIds, onTrackClick, onToggleFavorite)
-            }
-        }
-    }
-}
-
 @Preview(device = Devices.TV_1080p, showBackground = true)
 @Composable
 private fun LibraryScreenPreview() {
-    val sampleTracks = listOf(Track("gdrive_1", "1", "Diễm Xưa (24-bit Master)", "Kho Drive • 62.4 MB", "Drive", null, "https://example.com/1.flac", 270_000L, MusicSource.GOOGLE_DRIVE, formatLabel = "FLAC"))
+    val sampleTracks = listOf(Track("gdrive_1", "1", "Diễm Xưa (24-bit Master)", "Nhạc Trịnh • FLAC • 62.4 MB", "Nhạc Trịnh", null, "https://example.com/1.flac", 270_000L, MusicSource.GOOGLE_DRIVE, formatLabel = "FLAC"))
     TvMusicTheme {
         LibraryScreen(LibraryUiState(LibraryTab.GOOGLE_DRIVE, driveEntries = listOf(DriveEntry("e1", "folder1", "Nhạc Lossless", true, "", 1)), driveTracks = sampleTracks), PlaybackState(currentTrack = sampleTracks.first()), {}, {}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {})
     }

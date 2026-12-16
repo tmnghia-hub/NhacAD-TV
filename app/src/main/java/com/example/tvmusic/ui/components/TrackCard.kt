@@ -42,7 +42,6 @@ fun TrackCard(
 ) {
     val shape = RoundedCornerShape(12.dp)
     val badgeLabel = when {
-        track.isLive -> null
         !track.formatLabel.isNullOrBlank() -> track.formatLabel
         track.durationMs > 0L -> formatTrackDuration(track.durationMs)
         else -> null
@@ -65,7 +64,7 @@ fun TrackCard(
             TvArtworkImage(
                 artworkUrl = track.artworkUrl,
                 contentDescription = track.title,
-                isLive = track.isLive,
+                isLive = false,
                 modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
                 cornerRadius = 8.dp,
                 targetSizePx = 280,
@@ -92,10 +91,11 @@ fun TrackCard(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(TvColors.SurfaceVariant).padding(horizontal = 6.dp, vertical = 2.dp)) {
                     Text(
-                        text = track.source.displayName,
+                        text = track.album.ifBlank { track.source.displayName },
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (track.source == MusicSource.GOOGLE_DRIVE) TvColors.Secondary else TvColors.TextSecondary,
-                        maxLines = 1
+                        color = TvColors.Secondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 if (isPlayingNow) {
@@ -109,8 +109,8 @@ fun TrackCard(
 @Preview(device = Devices.TV_1080p, showBackground = true)
 @Composable
 private fun TrackCardPreview() {
-    val t1 = Track("radio_xone", "xone", "Xone FM Vietnam 24/7", "Vietnam • AAC • 128 kbps", "Live", null, "https://example.com/xone.m3u8", 0L, MusicSource.RADIO_BROWSER, isLive = true)
-    val t2 = Track("gdrive_1", "1", "Chiều Nay Không Có Mưa Bay (24-bit)", "Kho Drive • FLAC • 42.5 MB", "Lossless", null, "https://example.com/1.flac", 265_000L, MusicSource.GOOGLE_DRIVE, isLive = false, formatLabel = "FLAC")
+    val t1 = Track("gdrive_1", "1", "Chiều Nay Không Có Mưa Bay (24-bit)", "Kho Drive • FLAC • 42.5 MB", "Nhạc Trịnh", null, "https://example.com/1.flac", 265_000L, MusicSource.GOOGLE_DRIVE, formatLabel = "FLAC")
+    val t2 = Track("gdrive_2", "2", "Lofi Saigon Chill", "Kho Drive • MP3", "Lofi Chill", null, "https://example.com/2.mp3", 195_000L, MusicSource.GOOGLE_DRIVE, formatLabel = "MP3")
     TvMusicTheme {
         Row(modifier = Modifier.background(TvColors.Background).padding(horizontal = 48.dp, vertical = 27.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             TrackCard(track = t1, onClick = {}, isPlayingNow = true)

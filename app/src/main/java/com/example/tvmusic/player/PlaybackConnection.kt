@@ -2,10 +2,13 @@ package com.example.tvmusic.player
 
 import android.content.ComponentName
 import android.content.Context
+import android.os.Bundle
 import android.view.KeyEvent
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.session.MediaController
@@ -45,33 +48,52 @@ class PlaybackConnection @Inject constructor(
     private var controllerDeferred = CompletableDeferred<MediaController>()
     private var mediaController: MediaController? = null
     private var progressPollingJob: Job? = null
+    private var sleepTimerJob: Job? = null
     private var cachedQueue: List<Track> = emptyList()
+    private var lastTrackId: String? = null
+    private var embeddedArtworkBytes: ByteArray? = null
+    private var embeddedLyricsText: String? = null
+
+    private val speedSteps = listOf(0.75f, 1.0f, 1.25f, 1.5f)
 
     private val playerListener = object : Player.Listener {
-        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = syncStateFromPlayer(rebuildQueue = false)
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            if (mediaItem?.mediaId != lastTrackId) {
+                lastTrackId = mediaItem?.mediaId
+                embeddedArtworkBytes = mediaItem?.mediaMetadata?.artworkData
+                embeddedLyricsText = null
+            }
+            syncStateFromPlayer(rebuildQueue = false)
+        }
+
+        override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
+            mediaMetadata.artworkData?.let { bytes ->
+                embeddedArtworkBytes = bytes
+                _playbackState.update { it.copy(embeddedArtwork = bytes) }
+            }
+        }
+
         override fun onTimelineChanged(timeline: Timeline, reason: Int) = syncStateFromPlayer(rebuildQueue = true)
+
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             syncStateFromPlayer(rebuildQueue = false)
             if (isPlaying) startProgressPolling() else stopProgressPolling()
         }
+
         override fun onPlaybackStateChanged(playbackState: Int) = syncStateFromPlayer(rebuildQueue = false)
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = syncStateFromPlayer(rebuildQueue = false)
         override fun onRepeatModeChanged(repeatMode: Int) = syncStateFromPlayer(rebuildQueue = false)
+        override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) = syncStateFromPlayer(rebuildQueue = false)
+
         override fun onPlayerError(error: PlaybackException) {
-            _playbackState.update { state ->
-                state.copy(
-                    isPlaying = false,
-                    isBuffering = false,
-                    errorMessage = error.localizedMessage ?: "Không thể phát định dạng hoặc nguồn âm thanh này"
-                )
+            _playbackState.update {
+                it.copy(isPlaying = false, isBuffering = false, errorMessage = error.localizedMessage ?: "Không thể phát tệp âm thanh này")
             }
             stopProgressPolling()
         }
     }
 
-    init {
-        connect()
-    }
+    init { connect() }
 
     fun connect() {
         val existing = mediaController
@@ -86,6 +108,15 @@ class PlaybackConnection @Inject constructor(
         val sessionToken = SessionToken(context, ComponentName(context, MusicPlaybackService::class.java))
         val future = MediaController.Builder(context, sessionToken)
             .setListener(object : MediaController.Listener {
+                override fun onExtrasChanged(controller: MediaController, extras: Bundle) {
+                    val mediaId = extras.getString(SESSION_EXTRA_MEDIA_ID)
+                    val lyrics = extras.getString(SESSION_EXTRA_LYRICS)
+                    if (mediaId == _playbackState.value.currentTrack?.id && !lyrics.isNullOrBlank()) {
+                        embeddedLyricsText = lyrics
+                        _playbackState.update { it.copy(embeddedLyrics = lyrics) }
+                    }
+                }
+
                 override fun onDisconnected(controller: MediaController) {
                     stopProgressPolling()
                     controller.removeListener(playerListener)
@@ -106,6 +137,7 @@ class PlaybackConnection @Inject constructor(
                     mediaController = result
                     result.addListener(playerListener)
                     if (!controllerDeferred.isCompleted) controllerDeferred.complete(result)
+                    embeddedArtworkBytes = result.currentMediaItem?.mediaMetadata?.artworkData
                     syncStateFromPlayer(rebuildQueue = true)
                     if (result.isPlaying) startProgressPolling()
                 }
@@ -130,14 +162,16 @@ class PlaybackConnection @Inject constructor(
     fun playQueue(tracks: List<Track>, startIndex: Int = 0) {
         if (tracks.isEmpty()) return
         val safeIndex = startIndex.coerceIn(0, tracks.lastIndex)
-
         scope.launch {
             val controller = awaitController() ?: return@launch
             cachedQueue = tracks
+            lastTrackId = tracks[safeIndex].id
+            embeddedArtworkBytes = null
+            embeddedLyricsText = null
             controller.setMediaItems(tracks.map { it.toMediaItem() }, safeIndex, 0L)
             controller.prepare()
             controller.play()
-            _playbackState.update { it.copy(errorMessage = null) }
+            _playbackState.update { it.copy(errorMessage = null, embeddedArtwork = null, embeddedLyrics = null) }
         }
     }
 
@@ -145,12 +179,12 @@ class PlaybackConnection @Inject constructor(
         scope.launch {
             val controller = awaitController() ?: return@launch
             if (index in 0 until controller.mediaItemCount) {
+                embeddedArtworkBytes = null
+                embeddedLyricsText = null
                 controller.seekToDefaultPosition(index)
-                if (controller.playbackState == Player.STATE_IDLE || controller.playbackState == Player.STATE_ENDED) {
-                    controller.prepare()
-                }
+                if (controller.playbackState == Player.STATE_IDLE || controller.playbackState == Player.STATE_ENDED) controller.prepare()
                 controller.play()
-                _playbackState.update { it.copy(errorMessage = null) }
+                _playbackState.update { it.copy(errorMessage = null, embeddedArtwork = null, embeddedLyrics = null) }
             }
         }
     }
@@ -158,12 +192,9 @@ class PlaybackConnection @Inject constructor(
     fun togglePlayPause() {
         scope.launch {
             val controller = awaitController() ?: return@launch
-            if (controller.isPlaying) {
-                controller.pause()
-            } else {
-                if (controller.playbackState == Player.STATE_IDLE || controller.playbackState == Player.STATE_ENDED) {
-                    controller.prepare()
-                }
+            if (controller.isPlaying) controller.pause()
+            else {
+                if (controller.playbackState == Player.STATE_IDLE || controller.playbackState == Player.STATE_ENDED) controller.prepare()
                 controller.play()
             }
         }
@@ -172,37 +203,41 @@ class PlaybackConnection @Inject constructor(
     fun play() {
         scope.launch {
             val controller = awaitController() ?: return@launch
-            if (controller.playbackState == Player.STATE_IDLE || controller.playbackState == Player.STATE_ENDED) {
-                controller.prepare()
-            }
+            if (controller.playbackState == Player.STATE_IDLE || controller.playbackState == Player.STATE_ENDED) controller.prepare()
             controller.play()
         }
     }
 
     fun pause() { mediaController?.pause() }
 
-    fun seekToNext() {
-        val controller = mediaController ?: return
-        if (controller.hasNextMediaItem()) controller.seekToNextMediaItem()
-    }
+    fun seekToNext() { mediaController?.let { if (it.hasNextMediaItem()) it.seekToNextMediaItem() } }
 
     fun seekToPrevious() {
         val controller = mediaController ?: return
-        if (controller.hasPreviousMediaItem()) controller.seekToPreviousMediaItem()
+        if (controller.hasPreviousMediaItem() && controller.currentPosition < 4_000L) controller.seekToPreviousMediaItem()
         else controller.seekTo(0L)
+    }
+
+    fun seekForward10s() {
+        val controller = mediaController ?: return
+        val maxDur = resolveDuration(controller).takeIf { it > 0L } ?: Long.MAX_VALUE
+        seekTo((controller.currentPosition + 10_000L).coerceAtMost(maxDur))
+    }
+
+    fun seekBackward10s() {
+        val controller = mediaController ?: return
+        seekTo((controller.currentPosition - 10_000L).coerceAtLeast(0L))
     }
 
     fun seekTo(positionMs: Long) {
         val controller = mediaController ?: return
-        if (_playbackState.value.currentTrack?.isLive == true) return
         val safePos = positionMs.coerceAtLeast(0L)
         controller.seekTo(safePos)
         _playbackState.update { it.copy(currentPositionMs = safePos) }
     }
 
     fun toggleShuffle() {
-        val controller = mediaController ?: return
-        controller.shuffleModeEnabled = !controller.shuffleModeEnabled
+        mediaController?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled }
     }
 
     fun cycleRepeatMode() {
@@ -211,6 +246,54 @@ class PlaybackConnection @Inject constructor(
             Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
             Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
             else -> Player.REPEAT_MODE_OFF
+        }
+    }
+
+    fun cyclePlaybackSpeed() {
+        val controller = mediaController ?: return
+        val current = controller.playbackParameters.speed
+        val idx = speedSteps.indexOfFirst { kotlin.math.abs(it - current) < 0.05f }
+        val nextSpeed = speedSteps[(idx + 1) % speedSteps.size]
+        controller.setPlaybackSpeed(nextSpeed)
+        _playbackState.update { it.copy(playbackSpeed = nextSpeed) }
+    }
+
+    fun toggleMute() {
+        val controller = mediaController ?: return
+        val newMuted = !_playbackState.value.isMuted
+        controller.volume = if (newMuted) 0f else 1f
+        _playbackState.update { it.copy(isMuted = newMuted) }
+    }
+
+    fun cycleSleepTimer() {
+        val currentMin = _playbackState.value.sleepTimerRemainingMs?.let { (it / 60_000L).toInt() }
+        val nextMin = when {
+            currentMin == null -> 15
+            currentMin <= 15 -> 30
+            currentMin <= 30 -> 60
+            else -> null
+        }
+        setSleepTimerMinutes(nextMin)
+    }
+
+    fun setSleepTimerMinutes(minutes: Int?) {
+        sleepTimerJob?.cancel()
+        if (minutes == null || minutes <= 0) {
+            _playbackState.update { it.copy(sleepTimerRemainingMs = null) }
+            return
+        }
+        var remainingMs = minutes * 60_000L
+        _playbackState.update { it.copy(sleepTimerRemainingMs = remainingMs) }
+        sleepTimerJob = scope.launch {
+            while (remainingMs > 0L && isActive) {
+                delay(1_000L)
+                remainingMs -= 1_000L
+                _playbackState.update { it.copy(sleepTimerRemainingMs = remainingMs.coerceAtLeast(0L)) }
+            }
+            if (isActive) {
+                pause()
+                _playbackState.update { it.copy(sleepTimerRemainingMs = null) }
+            }
         }
     }
 
@@ -223,6 +306,8 @@ class PlaybackConnection @Inject constructor(
             KeyEvent.KEYCODE_MEDIA_PAUSE -> { pause(); true }
             KeyEvent.KEYCODE_MEDIA_NEXT -> { seekToNext(); true }
             KeyEvent.KEYCODE_MEDIA_PREVIOUS -> { seekToPrevious(); true }
+            KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> { seekForward10s(); true }
+            KeyEvent.KEYCODE_MEDIA_REWIND -> { seekBackward10s(); true }
             KeyEvent.KEYCODE_MEDIA_STOP -> { mediaController?.stop(); true }
             else -> false
         }
@@ -230,6 +315,7 @@ class PlaybackConnection @Inject constructor(
 
     fun release() {
         stopProgressPolling()
+        sleepTimerJob?.cancel()
         mediaController?.removeListener(playerListener)
         controllerFuture?.let { MediaController.releaseFuture(it) }
         controllerFuture = null
@@ -248,12 +334,12 @@ class PlaybackConnection @Inject constructor(
         progressPollingJob = scope.launch {
             while (isActive) {
                 val controller = mediaController
-                if (controller != null && controller.isPlaying && _playbackState.value.currentTrack?.isLive != true) {
+                if (controller != null && controller.isPlaying) {
                     val pos = controller.currentPosition.coerceAtLeast(0L)
                     val dur = resolveDuration(controller)
                     _playbackState.update { it.copy(currentPositionMs = pos, durationMs = dur) }
                 }
-                delay(500L)
+                delay(400L)
             }
         }
     }
@@ -267,9 +353,7 @@ class PlaybackConnection @Inject constructor(
         val controller = mediaController ?: return
         if (rebuildQueue || cachedQueue.size != controller.mediaItemCount) {
             cachedQueue = buildList(controller.mediaItemCount) {
-                for (index in 0 until controller.mediaItemCount) {
-                    controller.getMediaItemAt(index).toTrack()?.let(::add)
-                }
+                for (index in 0 until controller.mediaItemCount) controller.getMediaItemAt(index).toTrack()?.let(::add)
             }
         }
         val currentIndex = if (controller.currentMediaItemIndex in cachedQueue.indices) controller.currentMediaItemIndex else -1
@@ -287,18 +371,18 @@ class PlaybackConnection @Inject constructor(
                 currentIndex = currentIndex,
                 isPlaying = controller.isPlaying,
                 isBuffering = controller.playbackState == Player.STATE_BUFFERING,
-                currentPositionMs = if (currentTrack?.isLive == true) 0L else controller.currentPosition.coerceAtLeast(0L),
-                durationMs = if (currentTrack?.isLive == true) 0L else resolveDuration(controller, currentTrack),
+                currentPositionMs = controller.currentPosition.coerceAtLeast(0L),
+                durationMs = resolveDuration(controller, currentTrack),
                 shuffleEnabled = controller.shuffleModeEnabled,
-                repeatMode = repeatMode
+                repeatMode = repeatMode,
+                playbackSpeed = controller.playbackParameters.speed,
+                embeddedArtwork = embeddedArtworkBytes,
+                embeddedLyrics = embeddedLyricsText
             )
         }
     }
 
-    private fun resolveDuration(
-        controller: MediaController,
-        currentTrack: Track? = _playbackState.value.currentTrack
-    ): Long {
+    private fun resolveDuration(controller: MediaController, currentTrack: Track? = _playbackState.value.currentTrack): Long {
         val playerDuration = controller.duration
         return if (playerDuration > 0L) playerDuration else (currentTrack?.durationMs ?: 0L)
     }

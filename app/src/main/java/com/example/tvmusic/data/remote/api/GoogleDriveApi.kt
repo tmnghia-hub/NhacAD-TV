@@ -13,14 +13,14 @@ interface GoogleDriveApi {
     suspend fun listFiles(
         @Query("q") query: String,
         @Query("key") apiKey: String,
-        @Query("fields") fields: String = "nextPageToken,files(id,name,mimeType,size)",
+        @Query("fields") fields: String = "nextPageToken,files(id,name,mimeType,size,thumbnailLink)",
         @Query("pageSize") pageSize: Int = 100,
         @Query("pageToken") pageToken: String? = null,
         @Query("orderBy") orderBy: String = "folder,name"
     ): GoogleDriveFileListResponse
 
     @GET
-    suspend fun getPublicFolderHtml(@Url url: String): ResponseBody
+    suspend fun downloadBody(@Url url: String): ResponseBody
 
     @HEAD
     suspend fun headFile(@Url url: String): Response<Void>

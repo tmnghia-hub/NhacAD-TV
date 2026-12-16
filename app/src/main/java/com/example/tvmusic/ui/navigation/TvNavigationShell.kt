@@ -130,11 +130,11 @@ fun TvNavigationShell(
 @Preview(device = Devices.TV_1080p, showBackground = true)
 @Composable
 private fun TvNavigationShellPreview() {
-    val sampleTrack = Track("radio_vov3", "vov3", "VOV3 Âm nhạc", "Vietnam", "Live", null, "https://example.com/s.m3u8", 0L, MusicSource.RADIO_BROWSER, isLive = true)
+    val sampleTrack = Track("gdrive_1", "1", "Diễm Xưa (FLAC)", "Kho Drive", "Nhạc Trịnh", null, "https://example.com/1.flac", 240_000L, MusicSource.GOOGLE_DRIVE, formatLabel = "FLAC")
     TvMusicTheme {
         TvNavigationShell(TvMusicDestination.HOME, sampleTrack, true, {}, drawerState = rememberDrawerState(DrawerValue.Open)) {
             Box(Modifier.fillMaxSize().background(TvColors.Background).padding(48.dp)) {
-                Text("YouTube TV Navigation Shell", color = TvColors.TextPrimary)
+                Text("YouTube TV Google Drive Music", color = TvColors.TextPrimary)
             }
         }
     }

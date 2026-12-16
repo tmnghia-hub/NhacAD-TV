@@ -6,6 +6,7 @@ enum class RepeatMode {
     ONE
 }
 
+@Suppress("ArrayInDataClass")
 data class PlaybackState(
     val currentTrack: Track? = null,
     val queue: List<Track> = emptyList(),
@@ -16,5 +17,10 @@ data class PlaybackState(
     val durationMs: Long = 0L,
     val shuffleEnabled: Boolean = false,
     val repeatMode: RepeatMode = RepeatMode.OFF,
+    val playbackSpeed: Float = 1.0f,
+    val isMuted: Boolean = false,
+    val sleepTimerRemainingMs: Long? = null,
+    val embeddedArtwork: ByteArray? = null,
+    val embeddedLyrics: String? = null,
     val errorMessage: String? = null
 )

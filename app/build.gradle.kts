@@ -14,7 +14,6 @@ val localProperties = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
-val jamendoClientId: String = localProperties.getProperty("jamendo.clientId", "")
 val googleDriveApiKey: String = localProperties.getProperty("googleDrive.apiKey", "")
 val googleDriveFolderId: String = localProperties.getProperty("googleDrive.folderId", "")
 
@@ -26,10 +25,9 @@ android {
         applicationId = "com.example.tvmusic"
         minSdk = 24
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
 
-        buildConfigField("String", "JAMENDO_CLIENT_ID", "\"$jamendoClientId\"")
         buildConfigField("String", "GOOGLE_DRIVE_API_KEY", "\"$googleDriveApiKey\"")
         buildConfigField("String", "GOOGLE_DRIVE_FOLDER_ID", "\"$googleDriveFolderId\"")
     }
@@ -76,8 +74,7 @@ dependencies {
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.androidx.media3.exoplayer)
-    implementation(libs.androidx.media3.exoplayer.hls)
-    implementation(libs.androidx.media3.exoplayer.dash)
+    implementation(libs.androidx.media3.extractor)
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.common)
     implementation(libs.nextlib.media3ext)

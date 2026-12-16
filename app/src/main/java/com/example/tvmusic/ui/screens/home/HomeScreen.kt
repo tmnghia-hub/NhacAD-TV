@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.AddToDrive
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,10 +61,7 @@ import com.example.tvmusic.domain.model.SectionStyle
 import com.example.tvmusic.domain.model.Track
 import com.example.tvmusic.ui.components.SectionRow
 import com.example.tvmusic.ui.components.TvArtworkImage
-import com.example.tvmusic.ui.components.TvEmptyState
-import com.example.tvmusic.ui.components.TvErrorState
 import com.example.tvmusic.ui.components.TvFilterPill
-import com.example.tvmusic.ui.components.TvLoadingState
 import com.example.tvmusic.ui.navigation.TvOverscan
 import com.example.tvmusic.ui.theme.TvColors
 import com.example.tvmusic.ui.theme.TvMusicTheme
@@ -74,8 +73,9 @@ fun HomeRoute(onOpenNowPlaying: () -> Unit, onOpenGoogleDrive: () -> Unit, viewM
     HomeScreen(
         uiState = uiState,
         playbackState = playbackState,
-        onSelectSourceFilter = viewModel::selectSourceFilter,
-        onRefresh = { viewModel.loadHome(forceRefresh = true) },
+        onSelectSectionFilter = viewModel::selectSectionFilter,
+        onSyncNow = viewModel::syncNow,
+        onToggleAutoSync = viewModel::toggleAutoSync,
         onTrackClick = { track, queue ->
             if (playbackState.currentTrack?.id == track.id && playbackState.isPlaying) onOpenNowPlaying()
             else viewModel.playTrack(track, queue)
@@ -89,56 +89,73 @@ fun HomeRoute(onOpenNowPlaying: () -> Unit, onOpenGoogleDrive: () -> Unit, viewM
 fun HomeScreen(
     uiState: HomeUiState,
     playbackState: PlaybackState,
-    onSelectSourceFilter: (MusicSource?) -> Unit,
-    onRefresh: () -> Unit,
+    onSelectSectionFilter: (String?) -> Unit,
+    onSyncNow: () -> Unit,
+    onToggleAutoSync: () -> Unit,
     onTrackClick: (Track, List<Track>) -> Unit,
     onOpenNowPlaying: () -> Unit,
     onOpenGoogleDrive: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val firstContentFocusRequester = remember { FocusRequester() }
+    val emptyDriveFocusRequester = remember { FocusRequester() }
     var hasRequestedInitialFocus by remember { mutableStateOf(false) }
 
-    LaunchedEffect(uiState.isLoading, uiState.visibleSections.isNotEmpty()) {
-        if (!uiState.isLoading && uiState.visibleSections.isNotEmpty() && !hasRequestedInitialFocus) {
+    LaunchedEffect(uiState.visibleSections.isNotEmpty()) {
+        if (uiState.visibleSections.isNotEmpty() && !hasRequestedInitialFocus) {
             hasRequestedInitialFocus = true
             runCatching { firstContentFocusRequester.requestFocus() }
         }
     }
 
+    LaunchedEffect(uiState.allSections.isEmpty(), uiState.isSyncing) {
+        if (uiState.allSections.isEmpty() && !uiState.isSyncing) {
+            runCatching { emptyDriveFocusRequester.requestFocus() }
+        }
+    }
+
     Box(modifier = modifier.fillMaxSize().background(TvColors.Background)) {
-        when {
-            uiState.isLoading -> TvLoadingState("Đang tải kênh Radio & Kho nhạc...")
-            uiState.errorMessage != null && uiState.allSections.isEmpty() -> TvErrorState(uiState.errorMessage, onRefresh)
-            else -> {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(vertical = TvOverscan.Vertical),
-                    verticalArrangement = Arrangement.spacedBy(24.dp)
-                ) {
-                    item(key = "home_header", contentType = "header") {
-                        HomeHeader(playbackState, uiState.isRefreshing, uiState.selectedSourceFilter, onSelectSourceFilter, onRefresh, onOpenNowPlaying, onOpenGoogleDrive)
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(vertical = TvOverscan.Vertical),
+            verticalArrangement = Arrangement.spacedBy(24.dp)
+        ) {
+            item(key = "home_header", contentType = "header") {
+                HomeHeader(uiState, playbackState, onSelectSectionFilter, onSyncNow, onToggleAutoSync, onOpenNowPlaying, onOpenGoogleDrive)
+            }
+
+            if (uiState.allSections.isEmpty()) {
+                item(key = "home_drive_onboarding") {
+                    DriveOnboardingCard(
+                        isSyncing = uiState.isSyncing,
+                        focusRequester = emptyDriveFocusRequester,
+                        onOpenGoogleDrive = onOpenGoogleDrive
+                    )
+                }
+            } else {
+                val heroTrack = uiState.featuredTrack
+                val heroQueue = uiState.visibleSections.firstOrNull()?.tracks.orEmpty()
+                if (heroTrack != null) {
+                    item(key = "youtube_hero_spotlight", contentType = "hero") {
+                        YouTubeHeroBanner(
+                            track = heroTrack,
+                            isPlayingNow = heroTrack.id == playbackState.currentTrack?.id,
+                            embeddedArtwork = if (heroTrack.id == playbackState.currentTrack?.id) playbackState.embeddedArtwork else null,
+                            onPlayClick = { onTrackClick(heroTrack, heroQueue) }
+                        )
                     }
-                    val heroTrack = uiState.featuredTrack
-                    val heroQueue = uiState.visibleSections.firstOrNull()?.tracks.orEmpty()
-                    if (heroTrack != null) {
-                        item(key = "youtube_hero_spotlight", contentType = "hero") {
-                            YouTubeHeroBanner(heroTrack, heroTrack.id == playbackState.currentTrack?.id) { onTrackClick(heroTrack, heroQueue) }
-                        }
-                    }
-                    if (uiState.visibleSections.isEmpty()) {
-                        item(key = "home_filter_empty") {
-                            TvEmptyState(
-                                title = if (uiState.selectedSourceFilter == MusicSource.GOOGLE_DRIVE) "Bạn chưa thêm kho nhạc Google Drive" else "Chưa có nội dung cho nguồn này",
-                                subtitle = if (uiState.selectedSourceFilter == MusicSource.GOOGLE_DRIVE) "Bấm nút 'Kho Google Drive' ở góc trên để dán link thư mục hoặc file nhạc (MP3, FLAC, WAV, ALAC...)." else "Thử chọn nguồn khác hoặc bấm Làm mới.",
-                                modifier = Modifier.height(260.dp)
-                            )
-                        }
-                    } else {
-                        itemsIndexed(items = uiState.visibleSections, key = { _, section -> section.id }, contentType = { _, _ -> "section_row" }) { index, section ->
-                            SectionRow(section, playbackState.currentTrack?.id, onTrackClick, firstItemFocusRequester = if (index == 0) firstContentFocusRequester else null)
-                        }
-                    }
+                }
+                itemsIndexed(
+                    items = uiState.visibleSections,
+                    key = { _, section -> section.id },
+                    contentType = { _, _ -> "section_row" }
+                ) { index, section ->
+                    SectionRow(
+                        section = section,
+                        currentPlayingTrackId = playbackState.currentTrack?.id,
+                        onTrackClick = onTrackClick,
+                        firstItemFocusRequester = if (index == 0) firstContentFocusRequester else null
+                    )
                 }
             }
         }
@@ -147,48 +164,119 @@ fun HomeScreen(
 
 @Composable
 private fun HomeHeader(
+    uiState: HomeUiState,
     playbackState: PlaybackState,
-    isRefreshing: Boolean,
-    selectedSource: MusicSource?,
-    onSelectSourceFilter: (MusicSource?) -> Unit,
-    onRefresh: () -> Unit,
+    onSelectSectionFilter: (String?) -> Unit,
+    onSyncNow: () -> Unit,
+    onToggleAutoSync: () -> Unit,
     onOpenNowPlaying: () -> Unit,
     onOpenGoogleDrive: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = TvOverscan.Horizontal), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = TvOverscan.Horizontal),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.weight(1f)) {
                 Text(text = "TV Music", style = MaterialTheme.typography.headlineLarge, color = TvColors.TextPrimary)
-                if (isRefreshing) Text(text = "• Đang cập nhật...", style = MaterialTheme.typography.labelLarge, color = TvColors.Secondary)
+                Text(
+                    text = if (uiState.isSyncing) "• Đang đồng bộ Drive..." else "• Google Drive",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (uiState.isSyncing) TvColors.Secondary else TvColors.TextSecondary
+                )
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = onOpenGoogleDrive, colors = ButtonDefaults.colors(containerColor = TvColors.SurfaceVariant, contentColor = TvColors.Secondary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) {
+                Button(
+                    onClick = onToggleAutoSync,
+                    colors = ButtonDefaults.colors(
+                        containerColor = if (uiState.autoSyncEnabled) TvColors.SurfaceVariant else TvColors.Surface,
+                        contentColor = if (uiState.autoSyncEnabled) TvColors.Secondary else TvColors.TextSecondary,
+                        focusedContainerColor = TvColors.FocusWhite,
+                        focusedContentColor = TvColors.FocusContentDark
+                    )
+                ) {
+                    Icon(Icons.Rounded.Sync, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (uiState.autoSyncEnabled) "Tự đồng bộ: Bật" else "Tự đồng bộ: Tắt", style = MaterialTheme.typography.labelLarge)
+                }
+                Button(
+                    onClick = onOpenGoogleDrive,
+                    colors = ButtonDefaults.colors(containerColor = TvColors.SurfaceVariant, contentColor = TvColors.TextPrimary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)
+                ) {
                     Icon(Icons.Rounded.AddToDrive, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Kho Google Drive", style = MaterialTheme.typography.labelLarge)
+                    Text("Quản lý Drive", style = MaterialTheme.typography.labelLarge)
                 }
                 playbackState.currentTrack?.let { current ->
-                    Button(onClick = onOpenNowPlaying, colors = ButtonDefaults.colors(containerColor = TvColors.PrimaryContainer, contentColor = TvColors.TextPrimary, focusedContainerColor = TvColors.Primary, focusedContentColor = TvColors.OnPrimary)) {
+                    Button(
+                        onClick = onOpenNowPlaying,
+                        colors = ButtonDefaults.colors(containerColor = TvColors.PrimaryContainer, contentColor = TvColors.TextPrimary, focusedContainerColor = TvColors.Primary, focusedContentColor = TvColors.OnPrimary)
+                    ) {
                         Icon(Icons.Rounded.GraphicEq, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(current.title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(150.dp))
+                        Text(current.title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(140.dp))
                     }
                 }
-                IconButton(onClick = onRefresh, colors = IconButtonDefaults.colors(containerColor = TvColors.SurfaceVariant, contentColor = TvColors.TextPrimary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) {
-                    Icon(Icons.Rounded.Refresh, "Làm mới")
+                IconButton(
+                    onClick = onSyncNow,
+                    colors = IconButtonDefaults.colors(containerColor = TvColors.SurfaceVariant, contentColor = TvColors.TextPrimary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)
+                ) {
+                    Icon(Icons.Rounded.Refresh, "Đồng bộ ngay")
                 }
             }
         }
-        Spacer(modifier = Modifier.height(14.dp))
-        LazyRow(modifier = Modifier.fillMaxWidth().focusRestorer(), contentPadding = PaddingValues(horizontal = TvOverscan.Horizontal), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            item(key = "filter_all") { TvFilterPill("Tất cả", selectedSource == null, { onSelectSourceFilter(null) }) }
-            items(MusicSource.entries, key = { it.name }) { source -> TvFilterPill(source.displayName, selectedSource == source, { onSelectSourceFilter(source) }) }
+        if (uiState.allSections.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(14.dp))
+            LazyRow(
+                modifier = Modifier.fillMaxWidth().focusRestorer(),
+                contentPadding = PaddingValues(horizontal = TvOverscan.Horizontal),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                item(key = "filter_all") {
+                    TvFilterPill(label = "Tất cả", selected = uiState.selectedSectionId == null, onClick = { onSelectSectionFilter(null) })
+                }
+                items(uiState.allSections, key = { it.id }) { section ->
+                    TvFilterPill(label = section.title, selected = uiState.selectedSectionId == section.id, onClick = { onSelectSectionFilter(section.id) })
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun YouTubeHeroBanner(track: Track, isPlayingNow: Boolean, onPlayClick: () -> Unit) {
+private fun DriveOnboardingCard(isSyncing: Boolean, focusRequester: FocusRequester, onOpenGoogleDrive: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = TvOverscan.Horizontal)
+            .clip(RoundedCornerShape(16.dp)).background(TvColors.Surface).padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Icon(Icons.Rounded.AddToDrive, null, tint = TvColors.Secondary, modifier = Modifier.size(56.dp))
+        Text(
+            text = if (isSyncing) "Đang đồng bộ kho nhạc Google Drive..." else "Chưa có thư mục nhạc Google Drive",
+            style = MaterialTheme.typography.headlineMedium,
+            color = TvColors.TextPrimary
+        )
+        Text(
+            text = "Dán link thư mục Google Drive (hỗ trợ MP3, FLAC, WAV, ALAC, M4A, OGG, OPUS, AC3, DTS) kèm ảnh bìa & lời .lrc. App sẽ tự động quét thêm bài mới mỗi lần mở.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = TvColors.TextSecondary
+        )
+        Button(
+            onClick = onOpenGoogleDrive,
+            modifier = Modifier.focusRequester(focusRequester),
+            colors = ButtonDefaults.colors(containerColor = TvColors.Primary, contentColor = TvColors.OnPrimary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)
+        ) {
+            Icon(Icons.Rounded.AddToDrive, null)
+            Spacer(Modifier.width(8.dp))
+            Text("Thêm thư mục Google Drive ngay", style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+@Composable
+private fun YouTubeHeroBanner(track: Track, isPlayingNow: Boolean, embeddedArtwork: ByteArray?, onPlayClick: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     Surface(
         onClick = onPlayClick,
@@ -203,13 +291,13 @@ private fun YouTubeHeroBanner(track: Track, isPlayingNow: Boolean, onPlayClick: 
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-            TvArtworkImage(track.artworkUrl, track.title, track.isLive, Modifier.size(256.dp, 144.dp), 10.dp, 360, source = track.source, bottomRightLabel = track.formatLabel)
+            TvArtworkImage(track.artworkUrl, track.title, false, Modifier.size(256.dp, 144.dp), 10.dp, 360, source = track.source, bottomRightLabel = track.formatLabel, embeddedArtwork = embeddedArtwork)
             Column(modifier = Modifier.weight(1f)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(if (track.isLive) TvColors.LiveBadge else TvColors.PrimaryContainer).padding(horizontal = 8.dp, vertical = 3.dp)) {
-                        Text(text = if (track.isLive) "● ĐANG PHÁT TRỰC TIẾP" else "ĐỀ XUẤT HÔM NAY", style = MaterialTheme.typography.labelMedium, color = TvColors.TextPrimary)
+                    Box(modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(TvColors.PrimaryContainer).padding(horizontal = 8.dp, vertical = 3.dp)) {
+                        Text(text = "KHO NHẠC GOOGLE DRIVE", style = MaterialTheme.typography.labelMedium, color = TvColors.TextPrimary)
                     }
-                    Text(text = track.source.displayName, style = MaterialTheme.typography.labelLarge, color = TvColors.Secondary)
+                    Text(text = track.album.ifBlank { "Google Drive" }, style = MaterialTheme.typography.labelLarge, color = TvColors.Secondary)
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(text = track.title, style = MaterialTheme.typography.headlineLarge, color = TvColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -231,7 +319,7 @@ private fun YouTubeHeroBanner(track: Track, isPlayingNow: Boolean, onPlayClick: 
 @Preview(device = Devices.TV_1080p, showBackground = true)
 @Composable
 private fun HomeScreenPreview() {
-    val gdriveTracks = listOf(Track("gdrive_1", "1", "Chiều Nay Không Có Mưa Bay (24-bit)", "Kho Google Drive • FLAC • 42 MB", "Drive", null, "https://example.com/1.flac", 240_000L, MusicSource.GOOGLE_DRIVE, formatLabel = "FLAC"))
-    val previewState = HomeUiState(isLoading = false, allSections = listOf(HomeSection("google_drive", "Kho nhạc Google Drive của bạn", "FLAC, WAV, ALAC, MP3", MusicSource.GOOGLE_DRIVE, SectionStyle.HORIZONTAL_CARDS, gdriveTracks)))
-    TvMusicTheme { HomeScreen(previewState, PlaybackState(currentTrack = gdriveTracks.first(), isPlaying = true), {}, {}, { _, _ -> }, {}, {}) }
+    val gdriveTracks = listOf(Track("gdrive_1", "1", "Chiều Nay Không Có Mưa Bay (24-bit)", "Nhạc Trịnh • FLAC • 42 MB", "Nhạc Trịnh", null, "https://example.com/1.flac", 240_000L, MusicSource.GOOGLE_DRIVE, formatLabel = "FLAC"))
+    val previewState = HomeUiState(allSections = listOf(HomeSection("nhac_trinh", "Nhạc Trịnh", "1 bài hát • Google Drive", MusicSource.GOOGLE_DRIVE, SectionStyle.HORIZONTAL_CARDS, gdriveTracks)))
+    TvMusicTheme { HomeScreen(previewState, PlaybackState(currentTrack = gdriveTracks.first(), isPlaying = true), {}, {}, {}, { _, _ -> }, {}, {}) }
 }
