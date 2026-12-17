@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddToDrive
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -37,7 +36,7 @@ fun TvArtworkImage(
     contentDescription: String?,
     isLive: Boolean,
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 10.dp,
+    cornerRadius: Dp = 12.dp,
     targetSizePx: Int = 280,
     showLiveBadge: Boolean = true,
     source: MusicSource? = MusicSource.GOOGLE_DRIVE,
@@ -54,10 +53,10 @@ fun TvArtworkImage(
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            imageVector = if (source == MusicSource.GOOGLE_DRIVE) Icons.Rounded.AddToDrive else Icons.Rounded.MusicNote,
+            imageVector = Icons.Rounded.MusicNote,
             contentDescription = null,
-            tint = TvColors.Secondary.copy(alpha = 0.85f),
-            modifier = Modifier.size(42.dp)
+            tint = TvColors.Primary.copy(alpha = 0.65f),
+            modifier = Modifier.size(40.dp)
         )
 
         if (modelData != null) {
@@ -75,9 +74,14 @@ fun TvArtworkImage(
 
         if (!bottomRightLabel.isNullOrBlank()) {
             Box(
-                modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xCC0F0F0F)).padding(horizontal = 7.dp, vertical = 2.dp)
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(8.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(Color(0xD90A101D))
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
             ) {
-                Text(text = bottomRightLabel, style = MaterialTheme.typography.labelMedium, color = Color.White)
+                Text(text = bottomRightLabel, style = MaterialTheme.typography.labelMedium, color = TvColors.Primary)
             }
         }
     }
@@ -88,7 +92,7 @@ fun TvArtworkImage(
 private fun TvArtworkImagePreview() {
     TvMusicTheme {
         Box(modifier = Modifier.background(TvColors.Background).padding(24.dp)) {
-            TvArtworkImage(null, "Google Drive Cover", false, Modifier.size(240.dp, 135.dp), bottomRightLabel = "FLAC")
+            TvArtworkImage(null, "Album Art", false, Modifier.size(180.dp), bottomRightLabel = "FLAC")
         }
     }
 }

@@ -31,7 +31,6 @@ import androidx.compose.material.icons.rounded.Forward10
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Replay10
@@ -53,6 +52,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -65,12 +66,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.tv.material3.Border
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
+import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.IconButton
 import androidx.tv.material3.IconButtonDefaults
 import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.example.tvmusic.domain.model.MusicSource
 import com.example.tvmusic.domain.model.PlaybackState
@@ -104,9 +108,7 @@ fun parseLrcLyrics(raw: String): List<LrcLine> {
             else -> 0L
         }
         val text = match.groupValues[4].trim()
-        if (text.isNotBlank()) {
-            result += LrcLine(timeMs = (min * 60L + sec) * 1000L + ms, text = text)
-        }
+        if (text.isNotBlank()) result += LrcLine((min * 60L + sec) * 1000L + ms, text)
     }
     return result.sortedBy { it.timeMs }
 }
@@ -177,91 +179,111 @@ fun NowPlayingScreen(
         }
     }
 
-    Box(modifier = modifier.fillMaxSize().background(TvColors.Background).padding(horizontal = TvOverscan.Horizontal, vertical = TvOverscan.Vertical)) {
+    val immersiveBg = Brush.radialGradient(
+        colors = listOf(Color(0xFF162844), TvColors.Background)
+    )
+
+    Box(modifier = modifier.fillMaxSize().background(immersiveBg).padding(horizontal = TvOverscan.Horizontal, vertical = TvOverscan.Vertical)) {
         if (currentTrack == null) {
-            TvEmptyState("Chưa có bài hát nào đang phát", "Hãy chọn bài từ Trang chủ, Tìm kiếm hoặc Kho Google Drive.")
+            TvEmptyState("Chưa có bài hát nào đang phát", "Hãy chọn bài từ Trang chủ, Thư mục Google Drive hoặc Tìm kiếm.")
         } else {
-            Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                Column(modifier = Modifier.weight(0.47f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
-                    TvArtworkImage(
-                        artworkUrl = currentTrack.artworkUrl,
-                        contentDescription = currentTrack.title,
-                        isLive = false,
-                        modifier = Modifier.size(356.dp, 200.dp),
-                        cornerRadius = 14.dp,
-                        targetSizePx = 480,
-                        source = currentTrack.source,
-                        bottomRightLabel = currentTrack.formatLabel,
-                        embeddedArtwork = playbackState.embeddedArtwork
-                    )
+            Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+                Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(0.45f), horizontalAlignment = Alignment.Start) {
+                        TvArtworkImage(
+                            artworkUrl = currentTrack.artworkUrl,
+                            contentDescription = currentTrack.title,
+                            isLive = false,
+                            modifier = Modifier.size(236.dp),
+                            cornerRadius = 18.dp,
+                            targetSizePx = 480,
+                            source = currentTrack.source,
+                            bottomRightLabel = null,
+                            embeddedArtwork = playbackState.embeddedArtwork
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(text = currentTrack.title, style = MaterialTheme.typography.headlineLarge, color = TvColors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(text = currentTrack.artist, style = MaterialTheme.typography.titleMedium, color = TvColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(modifier = Modifier.height(10.dp))
 
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(TvColors.SurfaceVariant).padding(horizontal = 10.dp, vertical = 4.dp)) {
-                            Text(text = currentTrack.album.ifBlank { "Google Drive" }, style = MaterialTheme.typography.labelLarge, color = TvColors.Secondary)
-                        }
-                        currentTrack.formatLabel?.let { fmt ->
-                            Box(modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(TvColors.PrimaryContainer).padding(horizontal = 8.dp, vertical = 4.dp)) {
-                                Text(text = fmt, style = MaterialTheme.typography.labelLarge, color = TvColors.TextPrimary)
+                        val formatInfo = buildList {
+                            add(currentTrack.album.ifBlank { "Google Drive" })
+                            currentTrack.formatLabel?.let(::add)
+                            currentTrack.fileSizeBytes?.let { bytes ->
+                                add(String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0)))
                             }
-                        }
-                        currentTrack.fileSizeBytes?.let { bytes ->
-                            Text(text = String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0)), style = MaterialTheme.typography.labelLarge, color = TvColors.TextSecondary)
+                        }.joinToString(" • ")
+
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(TvColors.BadgeHiRes)
+                                .border(BorderStroke(1.dp, TvColors.BorderMuted), RoundedCornerShape(8.dp))
+                                .padding(horizontal = 12.dp, vertical = 5.dp)
+                        ) {
+                            Text(text = formatInfo, style = MaterialTheme.typography.labelLarge, color = TvColors.Primary)
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(text = currentTrack.title, style = MaterialTheme.typography.headlineLarge, color = TvColors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(text = currentTrack.artist, style = MaterialTheme.typography.titleMedium, color = TvColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-
-                    Spacer(modifier = Modifier.height(14.dp))
-                    SeekableProgressBar(playbackState, onSeekBackward10s, onSeekForward10s)
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    TransportControlsRow(
+                    RightLyricsAndQueuePanel(
+                        showLyrics = showLyrics,
+                        resolvedLyrics = resolvedLyrics,
                         playbackState = playbackState,
-                        isFavorite = currentTrack.id in favoriteIds,
-                        playPauseFocusRequester = playPauseFocusRequester,
-                        onTogglePlayPause = onTogglePlayPause,
-                        onSeekNext = onSeekNext,
-                        onSeekPrevious = onSeekPrevious,
-                        onSeekForward10s = onSeekForward10s,
-                        onSeekBackward10s = onSeekBackward10s,
-                        onToggleShuffle = onToggleShuffle,
-                        onCycleRepeat = onCycleRepeat,
-                        onToggleFavorite = { onToggleFavorite(currentTrack) }
+                        onSelectTab = { showLyrics = it },
+                        onPlayQueueIndex = onPlayQueueIndex,
+                        modifier = Modifier.weight(0.55f).fillMaxHeight()
                     )
+                }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-                    UtilityControlsRow(
-                        playbackSpeed = playbackState.playbackSpeed,
-                        isMuted = playbackState.isMuted,
-                        sleepTimerRemainingMs = playbackState.sleepTimerRemainingMs,
-                        onCycleSpeed = onCycleSpeed,
-                        onToggleMute = onToggleMute,
-                        onCycleSleepTimer = onCycleSleepTimer
-                    )
-
-                    playbackState.errorMessage?.let { errorMsg ->
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(text = errorMsg, style = MaterialTheme.typography.bodyMedium, color = TvColors.Error, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Button(onClick = onClearError, colors = ButtonDefaults.colors(containerColor = TvColors.SurfaceVariant, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) { Text("Đóng") }
-                        }
+                playbackState.errorMessage?.let { errorMsg ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 6.dp)) {
+                        Text(text = errorMsg, style = MaterialTheme.typography.bodyMedium, color = TvColors.Error, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Button(onClick = onClearError, colors = ButtonDefaults.colors(containerColor = TvColors.SurfaceVariant, focusedContainerColor = TvColors.Primary, focusedContentColor = TvColors.OnPrimary)) { Text("Đóng") }
                     }
                 }
 
-                RightLyricsAndQueuePanel(
-                    showLyrics = showLyrics,
-                    resolvedLyrics = resolvedLyrics,
-                    playbackState = playbackState,
-                    onSelectTab = { showLyrics = it },
-                    onPlayQueueIndex = onPlayQueueIndex,
-                    modifier = Modifier.weight(0.53f).fillMaxHeight()
-                )
+                SeekableProgressBar(playbackState, onSeekBackward10s, onSeekForward10s)
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                val nextIdx = if (playbackState.currentIndex >= 0 && playbackState.currentIndex + 1 < playbackState.queue.size) {
+                    playbackState.currentIndex + 1
+                } else -1
+                val nextTrack = playbackState.queue.getOrNull(nextIdx)
+
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+                        TransportControlsRow(
+                            playbackState = playbackState,
+                            isFavorite = currentTrack.id in favoriteIds,
+                            playPauseFocusRequester = playPauseFocusRequester,
+                            onTogglePlayPause = onTogglePlayPause,
+                            onSeekNext = onSeekNext,
+                            onSeekPrevious = onSeekPrevious,
+                            onSeekForward10s = onSeekForward10s,
+                            onSeekBackward10s = onSeekBackward10s,
+                            onToggleShuffle = onToggleShuffle,
+                            onCycleRepeat = onCycleRepeat,
+                            onToggleFavorite = { onToggleFavorite(currentTrack) }
+                        )
+                        UtilityControlsRow(
+                            playbackSpeed = playbackState.playbackSpeed,
+                            isMuted = playbackState.isMuted,
+                            sleepTimerRemainingMs = playbackState.sleepTimerRemainingMs,
+                            onCycleSpeed = onCycleSpeed,
+                            onToggleMute = onToggleMute,
+                            onCycleSleepTimer = onCycleSleepTimer
+                        )
+                    }
+
+                    if (nextTrack != null && nextIdx >= 0) {
+                        Spacer(modifier = Modifier.width(16.dp))
+                        UpNextMiniCard(track = nextTrack, onClick = { onPlayQueueIndex(nextIdx) })
+                    }
+                }
             }
         }
     }
@@ -277,9 +299,9 @@ private fun SeekableProgressBar(playbackState: PlaybackState, onSeekBackward10s:
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
-            .background(if (isFocused) TvColors.Surface else TvColors.Background)
-            .border(BorderStroke(if (isFocused) 1.5.dp else 0.dp, if (isFocused) TvColors.FocusWhite else TvColors.Background), RoundedCornerShape(8.dp))
-            .padding(horizontal = 8.dp, vertical = 6.dp)
+            .background(if (isFocused) TvColors.Surface else Color.Transparent)
+            .border(BorderStroke(if (isFocused) 1.5.dp else 0.dp, if (isFocused) TvColors.Primary else Color.Transparent), RoundedCornerShape(8.dp))
+            .padding(horizontal = 8.dp, vertical = 5.dp)
             .onFocusChanged { isFocused = it.isFocused }
             .onPreviewKeyEvent { event ->
                 if (event.type == KeyEventType.KeyDown) {
@@ -295,17 +317,17 @@ private fun SeekableProgressBar(playbackState: PlaybackState, onSeekBackward10s:
         Box(modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)).background(TvColors.SurfaceVariant)) {
             Box(modifier = Modifier.fillMaxWidth(progress).fillMaxHeight().clip(RoundedCornerShape(50)).background(if (isFocused) TvColors.FocusWhite else TvColors.Primary))
         }
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(text = formatTrackDuration(playbackState.currentPositionMs), style = MaterialTheme.typography.labelMedium, color = TvColors.TextSecondary)
             Text(
                 text = when {
                     isFocused -> "Bấm ◀ / ▶ để tua 10 giây"
-                    playbackState.isBuffering -> "Đang tải từ Google Drive..."
+                    playbackState.isBuffering -> "Đang nạp bộ đệm..."
                     else -> formatTrackDuration(playbackState.durationMs)
                 },
                 style = MaterialTheme.typography.labelMedium,
-                color = if (isFocused) TvColors.FocusWhite else TvColors.TextSecondary
+                color = if (isFocused) TvColors.Primary else TvColors.TextSecondary
             )
         }
     }
@@ -325,11 +347,11 @@ private fun TransportControlsRow(
     onCycleRepeat: () -> Unit,
     onToggleFavorite: () -> Unit
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         IconButton(onClick = onToggleShuffle, colors = IconButtonDefaults.colors(containerColor = TvColors.Surface, contentColor = if (playbackState.shuffleEnabled) TvColors.Primary else TvColors.TextSecondary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) { Icon(Icons.Rounded.Shuffle, "Trộn bài") }
         IconButton(onClick = onSeekPrevious, colors = IconButtonDefaults.colors(containerColor = TvColors.Surface, contentColor = TvColors.TextPrimary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) { Icon(Icons.Rounded.SkipPrevious, "Bài trước") }
         IconButton(onClick = onSeekBackward10s, colors = IconButtonDefaults.colors(containerColor = TvColors.Surface, contentColor = TvColors.TextPrimary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) { Icon(Icons.Rounded.Replay10, "Tua lùi 10s") }
-        IconButton(onClick = onTogglePlayPause, modifier = Modifier.size(54.dp).focusRequester(playPauseFocusRequester), colors = IconButtonDefaults.colors(containerColor = TvColors.Primary, contentColor = TvColors.OnPrimary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) {
+        IconButton(onClick = onTogglePlayPause, modifier = Modifier.size(56.dp).focusRequester(playPauseFocusRequester), colors = IconButtonDefaults.colors(containerColor = TvColors.Primary, contentColor = TvColors.OnPrimary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) {
             Icon(imageVector = if (playbackState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = if (playbackState.isPlaying) "Tạm dừng" else "Phát", modifier = Modifier.size(30.dp))
         }
         IconButton(onClick = onSeekForward10s, colors = IconButtonDefaults.colors(containerColor = TvColors.Surface, contentColor = TvColors.TextPrimary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) { Icon(Icons.Rounded.Forward10, "Tua tới 10s") }
@@ -337,7 +359,7 @@ private fun TransportControlsRow(
         IconButton(onClick = onCycleRepeat, colors = IconButtonDefaults.colors(containerColor = TvColors.Surface, contentColor = if (playbackState.repeatMode != RepeatMode.OFF) TvColors.Primary else TvColors.TextSecondary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) {
             Icon(imageVector = if (playbackState.repeatMode == RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, contentDescription = "Lặp lại")
         }
-        IconButton(onClick = onToggleFavorite, colors = IconButtonDefaults.colors(containerColor = TvColors.Surface, contentColor = if (isFavorite) TvColors.LiveBadge else TvColors.TextSecondary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) {
+        IconButton(onClick = onToggleFavorite, colors = IconButtonDefaults.colors(containerColor = TvColors.Surface, contentColor = if (isFavorite) TvColors.Error else TvColors.TextSecondary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) {
             Icon(imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, contentDescription = "Yêu thích")
         }
     }
@@ -353,32 +375,42 @@ private fun UtilityControlsRow(
     onCycleSleepTimer: () -> Unit
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Button(
-            onClick = onCycleSpeed,
-            colors = ButtonDefaults.colors(containerColor = TvColors.SurfaceVariant, contentColor = if (playbackSpeed != 1.0f) TvColors.Secondary else TvColors.TextPrimary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)
-        ) {
+        Button(onClick = onCycleSpeed, colors = ButtonDefaults.colors(containerColor = TvColors.Surface, contentColor = if (playbackSpeed != 1.0f) TvColors.Primary else TvColors.TextSecondary, focusedContainerColor = TvColors.Primary, focusedContentColor = TvColors.OnPrimary)) {
             Icon(Icons.Rounded.Speed, null, Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
             Text(String.format(Locale.US, "%.2gx", playbackSpeed).replace(".00", ""), style = MaterialTheme.typography.labelLarge)
         }
-        Button(
-            onClick = onToggleMute,
-            colors = ButtonDefaults.colors(containerColor = TvColors.SurfaceVariant, contentColor = if (isMuted) TvColors.Error else TvColors.TextPrimary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)
-        ) {
+        Button(onClick = onToggleMute, colors = ButtonDefaults.colors(containerColor = TvColors.Surface, contentColor = if (isMuted) TvColors.Error else TvColors.TextSecondary, focusedContainerColor = TvColors.Primary, focusedContentColor = TvColors.OnPrimary)) {
             Icon(if (isMuted) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp, null, Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
             Text(if (isMuted) "Đã tắt tiếng" else "Âm thanh", style = MaterialTheme.typography.labelLarge)
         }
-        Button(
-            onClick = onCycleSleepTimer,
-            colors = ButtonDefaults.colors(containerColor = TvColors.SurfaceVariant, contentColor = if (sleepTimerRemainingMs != null) TvColors.Secondary else TvColors.TextPrimary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)
-        ) {
+        Button(onClick = onCycleSleepTimer, colors = ButtonDefaults.colors(containerColor = TvColors.Surface, contentColor = if (sleepTimerRemainingMs != null) TvColors.Primary else TvColors.TextSecondary, focusedContainerColor = TvColors.Primary, focusedContentColor = TvColors.OnPrimary)) {
             Icon(Icons.Rounded.Bedtime, null, Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            Text(
-                text = if (sleepTimerRemainingMs != null) "Tắt sau ${formatTrackDuration(sleepTimerRemainingMs)}" else "Hẹn giờ",
-                style = MaterialTheme.typography.labelLarge
-            )
+            Text(if (sleepTimerRemainingMs != null) "Tắt sau ${formatTrackDuration(sleepTimerRemainingMs)}" else "Hẹn giờ", style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+@Composable
+private fun UpNextMiniCard(track: Track, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.width(270.dp),
+        shape = ClickableSurfaceDefaults.shape(shape = shape),
+        colors = ClickableSurfaceDefaults.colors(containerColor = TvColors.Surface, contentColor = TvColors.TextPrimary, focusedContainerColor = TvColors.SurfaceVariant, focusedContentColor = TvColors.FocusWhite),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
+        border = ClickableSurfaceDefaults.border(border = Border(BorderStroke(1.dp, TvColors.BorderMuted), shape = shape), focusedBorder = Border(BorderStroke(2.dp, TvColors.Primary), shape = shape))
+    ) {
+        Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            TvArtworkImage(track.artworkUrl, track.title, false, Modifier.size(44.dp), 8.dp, 120, false, track.source)
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Tiếp theo (Up Next):", style = MaterialTheme.typography.labelMedium, color = TvColors.Primary)
+                Text(track.title, style = MaterialTheme.typography.labelLarge, color = TvColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(track.artist, style = MaterialTheme.typography.labelMedium, color = TvColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }
@@ -392,7 +424,14 @@ private fun RightLyricsAndQueuePanel(
     onPlayQueueIndex: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier.clip(RoundedCornerShape(14.dp)).background(TvColors.Surface).padding(20.dp)) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .background(TvColors.Surface.copy(alpha = 0.85f))
+            .border(BorderStroke(1.dp, TvColors.BorderMuted), shape)
+            .padding(20.dp)
+    ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             TvFilterPill(label = "Lời bài hát", selected = showLyrics, onClick = { onSelectTab(true) })
             TvFilterPill(label = "Danh sách (${playbackState.queue.size})", selected = !showLyrics, onClick = { onSelectTab(false) })
@@ -400,10 +439,7 @@ private fun RightLyricsAndQueuePanel(
         Spacer(modifier = Modifier.height(14.dp))
         if (showLyrics) {
             if (resolvedLyrics.isNullOrBlank()) {
-                TvEmptyState(
-                    title = "Chưa có lời bài hát",
-                    subtitle = "Hãy đặt file .lrc hoặc .txt cùng tên bài hát trong thư mục Google Drive, hoặc dùng file có nhúng sẵn lời."
-                )
+                TvEmptyState("Chưa có lời bài hát", "Đặt file .lrc hoặc .txt cùng tên trong thư mục Google Drive, hoặc dùng file có nhúng sẵn lời.")
             } else {
                 val lrcLines = remember(resolvedLyrics) { parseLrcLyrics(resolvedLyrics) }
                 if (lrcLines.isNotEmpty()) {
@@ -416,9 +452,7 @@ private fun RightLyricsAndQueuePanel(
                         idx
                     }
                     val listState = rememberLazyListState()
-                    LaunchedEffect(activeIdx) {
-                        runCatching { listState.animateScrollToItem((activeIdx - 2).coerceAtLeast(0)) }
-                    }
+                    LaunchedEffect(activeIdx) { runCatching { listState.animateScrollToItem((activeIdx - 2).coerceAtLeast(0)) } }
                     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         itemsIndexed(lrcLines, key = { index, item -> "${index}_${item.timeMs}" }) { index, line ->
                             val isActive = index == activeIdx
@@ -427,7 +461,7 @@ private fun RightLyricsAndQueuePanel(
                                 Text(
                                     text = line.text,
                                     style = if (isActive) MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold) else MaterialTheme.typography.titleLarge,
-                                    color = if (isActive) TvColors.FocusWhite else TvColors.TextSecondary.copy(alpha = 0.7f)
+                                    color = if (isActive) TvColors.FocusWhite else TvColors.TextSecondary.copy(alpha = 0.65f)
                                 )
                             }
                         }
@@ -452,8 +486,9 @@ private fun RightLyricsAndQueuePanel(
 @Composable
 private fun NowPlayingScreenPreview() {
     val track1 = Track("gdrive_1", "1", "Dạ Khúc Cho Tình Nhân (Master 24-bit)", "Nhạc Vàng • FLAC", "Nhạc Vàng", null, "https://example.com/1.flac", 240_000L, MusicSource.GOOGLE_DRIVE, formatLabel = "FLAC", fileSizeBytes = 48_500_000L)
+    val track2 = track1.copy(id = "gdrive_2", title = "Hạ Trắng", artist = "Khánh Ly")
     val sampleLrc = "[00:10.00]Ngày xưa anh nói yêu em trọn đời\n[00:18.50]Dù cho giông tố phong ba chẳng rời\n[00:26.00]Mà nay sao bỗng chia ly đôi ngả"
     TvMusicTheme {
-        NowPlayingScreen(PlaybackState(track1, listOf(track1), 0, isPlaying = true, currentPositionMs = 20_000L, durationMs = 240_000L), sampleLrc, setOf("gdrive_1"), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+        NowPlayingScreen(PlaybackState(track1, listOf(track1, track2), 0, isPlaying = true, currentPositionMs = 20_000L, durationMs = 240_000L), sampleLrc, setOf("gdrive_1"), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
     }
 }

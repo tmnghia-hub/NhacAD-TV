@@ -16,7 +16,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +38,7 @@ import androidx.tv.material3.Text
 import androidx.tv.material3.rememberDrawerState
 import com.example.tvmusic.domain.model.MusicSource
 import com.example.tvmusic.domain.model.Track
+import com.example.tvmusic.ui.theme.TvAmbientBackgroundBrush
 import com.example.tvmusic.ui.theme.TvColors
 import com.example.tvmusic.ui.theme.TvMusicTheme
 
@@ -75,14 +76,14 @@ fun TvNavigationShell(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
-                        modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(TvColors.Primary),
+                        modifier = Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(TvColors.Primary),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(imageVector = Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                        Icon(imageVector = Icons.Rounded.GraphicEq, contentDescription = null, tint = TvColors.OnPrimary, modifier = Modifier.size(22.dp))
                     }
                     if (isExpanded) {
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text(text = "TV Music", style = MaterialTheme.typography.titleLarge, color = TvColors.TextPrimary)
+                        Text(text = "TV MUSIC", style = MaterialTheme.typography.titleLarge, color = TvColors.TextPrimary)
                     }
                 }
 
@@ -100,7 +101,7 @@ fun TvNavigationShell(
                             Box(contentAlignment = Alignment.TopEnd) {
                                 Icon(imageVector = destination.icon, contentDescription = destination.title, modifier = Modifier.size(22.dp))
                                 if (showLiveDot) {
-                                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(if (isPlaying) TvColors.Primary else TvColors.Secondary))
+                                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(if (isPlaying) TvColors.Primary else TvColors.TextSecondary))
                                 }
                             }
                         },
@@ -110,10 +111,10 @@ fun TvNavigationShell(
                         colors = NavigationDrawerItemDefaults.colors(
                             containerColor = Color.Transparent,
                             contentColor = TvColors.TextSecondary,
-                            focusedContainerColor = TvColors.FocusWhite,
-                            focusedContentColor = TvColors.FocusContentDark,
+                            focusedContainerColor = TvColors.Primary,
+                            focusedContentColor = TvColors.OnPrimary,
                             selectedContainerColor = TvColors.SurfaceVariant,
-                            selectedContentColor = TvColors.FocusWhite
+                            selectedContentColor = TvColors.Primary
                         )
                     ) {
                         Text(text = destination.title, maxLines = 1, style = MaterialTheme.typography.labelLarge)
@@ -130,11 +131,11 @@ fun TvNavigationShell(
 @Preview(device = Devices.TV_1080p, showBackground = true)
 @Composable
 private fun TvNavigationShellPreview() {
-    val sampleTrack = Track("gdrive_1", "1", "Diễm Xưa (FLAC)", "Kho Drive", "Nhạc Trịnh", null, "https://example.com/1.flac", 240_000L, MusicSource.GOOGLE_DRIVE, formatLabel = "FLAC")
+    val sampleTrack = Track("gdrive_1", "1", "Diễm Xưa (FLAC)", "Nhạc Trịnh", "Nhạc Trịnh", null, "https://example.com/1.flac", 240_000L, MusicSource.GOOGLE_DRIVE, formatLabel = "FLAC")
     TvMusicTheme {
         TvNavigationShell(TvMusicDestination.HOME, sampleTrack, true, {}, drawerState = rememberDrawerState(DrawerValue.Open)) {
-            Box(Modifier.fillMaxSize().background(TvColors.Background).padding(48.dp)) {
-                Text("YouTube TV Google Drive Music", color = TvColors.TextPrimary)
+            Box(Modifier.fillMaxSize().background(TvAmbientBackgroundBrush).padding(48.dp)) {
+                Text("Midnight Navy & Cyan Navigation Shell", color = TvColors.TextPrimary)
             }
         }
     }

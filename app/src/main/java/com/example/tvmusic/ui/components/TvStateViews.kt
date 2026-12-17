@@ -11,8 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MusicOff
-import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -29,80 +29,32 @@ import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.example.tvmusic.ui.theme.TvColors
 import com.example.tvmusic.ui.theme.TvMusicTheme
 
 @Composable
-fun TvLoadingState(
-    message: String = "Đang tải kho nhạc & đài Radio...",
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Radio,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(56.dp)
-            )
-            Text(
-                text = message,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onBackground
-            )
+fun TvLoadingState(message: String = "Đang tải kho nhạc Google Drive...", modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Icon(imageVector = Icons.Rounded.LibraryMusic, contentDescription = null, tint = TvColors.Primary, modifier = Modifier.size(56.dp))
+            Text(text = message, style = MaterialTheme.typography.titleLarge, color = TvColors.TextPrimary)
         }
     }
 }
 
 @Composable
-fun TvErrorState(
-    message: String,
-    onRetry: () -> Unit,
-    modifier: Modifier = Modifier
-) {
+fun TvErrorState(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     val retryFocusRequester = remember { FocusRequester() }
-
-    LaunchedEffect(Unit) {
-        runCatching { retryFocusRequester.requestFocus() }
-    }
-
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(48.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.ErrorOutline,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(56.dp)
-            )
-            Text(
-                text = message,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-                textAlign = TextAlign.Center
-            )
+    LaunchedEffect(Unit) { runCatching { retryFocusRequester.requestFocus() } }
+    Box(modifier = modifier.fillMaxSize().padding(48.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Icon(imageVector = Icons.Rounded.ErrorOutline, contentDescription = null, tint = TvColors.Error, modifier = Modifier.size(56.dp))
+            Text(text = message, style = MaterialTheme.typography.titleLarge, color = TvColors.TextPrimary, textAlign = TextAlign.Center)
             Spacer(modifier = Modifier.height(6.dp))
             Button(
                 onClick = onRetry,
                 modifier = Modifier.focusRequester(retryFocusRequester),
-                colors = ButtonDefaults.colors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    focusedContainerColor = MaterialTheme.colorScheme.primary,
-                    focusedContentColor = MaterialTheme.colorScheme.onPrimary
-                )
+                colors = ButtonDefaults.colors(containerColor = TvColors.SurfaceVariant, contentColor = TvColors.TextPrimary, focusedContainerColor = TvColors.Primary, focusedContentColor = TvColors.OnPrimary)
             ) {
                 Text(text = "Thử lại", style = MaterialTheme.typography.labelLarge)
             }
@@ -111,39 +63,12 @@ fun TvErrorState(
 }
 
 @Composable
-fun TvEmptyState(
-    title: String,
-    subtitle: String,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(48.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.MusicOff,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(52.dp)
-            )
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
+fun TvEmptyState(title: String, subtitle: String, modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxSize().padding(48.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(imageVector = Icons.Rounded.MusicOff, contentDescription = null, tint = TvColors.TextSecondary, modifier = Modifier.size(52.dp))
+            Text(text = title, style = MaterialTheme.typography.headlineMedium, color = TvColors.TextPrimary, textAlign = TextAlign.Center)
+            Text(text = subtitle, style = MaterialTheme.typography.bodyLarge, color = TvColors.TextSecondary, textAlign = TextAlign.Center)
         }
     }
 }
@@ -152,11 +77,8 @@ fun TvEmptyState(
 @Composable
 private fun TvErrorStatePreview() {
     TvMusicTheme {
-        Box(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
-            TvErrorState(
-                message = "Không thể kết nối tới máy chủ phát nhạc. Vui lòng thử lại.",
-                onRetry = {}
-            )
+        Box(modifier = Modifier.background(TvColors.Background)) {
+            TvErrorState(message = "Không thể đồng bộ Google Drive. Vui lòng thử lại.", onRetry = {})
         }
     }
 }

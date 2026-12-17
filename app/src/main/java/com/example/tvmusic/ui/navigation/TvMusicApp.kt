@@ -14,15 +14,18 @@ import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import androidx.tv.material3.DrawerValue
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.rememberDrawerState
 import com.example.tvmusic.domain.model.PlaybackState
 import com.example.tvmusic.player.PlaybackConnection
+import com.example.tvmusic.ui.screens.folder.FolderDetailRoute
+import com.example.tvmusic.ui.screens.folder.encodeFolderArg
 import com.example.tvmusic.ui.screens.home.HomeRoute
 import com.example.tvmusic.ui.screens.home.HomeScreen
 import com.example.tvmusic.ui.screens.home.HomeUiState
@@ -30,7 +33,10 @@ import com.example.tvmusic.ui.screens.library.LibraryRoute
 import com.example.tvmusic.ui.screens.library.LibraryTab
 import com.example.tvmusic.ui.screens.nowplaying.NowPlayingRoute
 import com.example.tvmusic.ui.screens.search.SearchRoute
+import com.example.tvmusic.ui.theme.TvAmbientBackgroundBrush
 import com.example.tvmusic.ui.theme.TvMusicTheme
+
+private const val ROUTE_FOLDER_DETAIL = "folder_detail/{folderArg}"
 
 @Composable
 fun TvMusicApp(
@@ -40,7 +46,8 @@ fun TvMusicApp(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val currentDestination = TvMusicDestination.entries.firstOrNull { it.route == currentRoute } ?: TvMusicDestination.HOME
+    val currentDestination = TvMusicDestination.entries.firstOrNull { it.route == currentRoute }
+        ?: if (currentRoute == ROUTE_FOLDER_DETAIL) TvMusicDestination.LIBRARY else TvMusicDestination.HOME
 
     val playbackState by playbackConnection.playbackState.collectAsStateWithLifecycle()
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -52,13 +59,18 @@ fun TvMusicApp(
 
     fun navigateTo(destination: TvMusicDestination) {
         drawerState.setValue(DrawerValue.Closed)
-        if (currentDestination != destination) {
+        if (currentRoute != destination.route) {
             navController.navigate(destination.route) {
                 popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                 launchSingleTop = true
                 restoreState = true
             }
         }
+    }
+
+    fun openFolderDetail(folderName: String) {
+        drawerState.setValue(DrawerValue.Closed)
+        navController.navigate("folder_detail/${encodeFolderArg(folderName)}")
     }
 
     TvNavigationShell(
@@ -69,7 +81,7 @@ fun TvMusicApp(
         drawerState = drawerState,
         modifier = modifier
     ) {
-        Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Box(modifier = Modifier.fillMaxSize().background(TvAmbientBackgroundBrush)) {
             NavHost(navController = navController, startDestination = TvMusicDestination.HOME.route) {
                 composable(TvMusicDestination.HOME.route) {
                     HomeRoute(
@@ -77,12 +89,25 @@ fun TvMusicApp(
                         onOpenGoogleDrive = {
                             requestedLibraryTab = LibraryTab.GOOGLE_DRIVE
                             navigateTo(TvMusicDestination.LIBRARY)
-                        }
+                        },
+                        onOpenFolder = ::openFolderDetail
                     )
                 }
                 composable(TvMusicDestination.SEARCH.route) { SearchRoute() }
                 composable(TvMusicDestination.LIBRARY.route) {
-                    LibraryRoute(requestedTab = requestedLibraryTab, onRequestedTabConsumed = { requestedLibraryTab = null })
+                    LibraryRoute(
+                        requestedTab = requestedLibraryTab,
+                        onRequestedTabConsumed = { requestedLibraryTab = null },
+                        onOpenFolder = ::openFolderDetail
+                    )
+                }
+                composable(
+                    route = ROUTE_FOLDER_DETAIL,
+                    arguments = listOf(navArgument("folderArg") { type = NavType.StringType })
+                ) {
+                    FolderDetailRoute(
+                        onOpenNowPlaying = { navigateTo(TvMusicDestination.NOW_PLAYING) }
+                    )
                 }
                 composable(TvMusicDestination.NOW_PLAYING.route) { NowPlayingRoute() }
             }
@@ -102,6 +127,7 @@ private fun TvMusicAppPreview() {
                 onSyncNow = {},
                 onToggleAutoSync = {},
                 onTrackClick = { _, _ -> },
+                onOpenFolder = {},
                 onOpenNowPlaying = {},
                 onOpenGoogleDrive = {}
             )

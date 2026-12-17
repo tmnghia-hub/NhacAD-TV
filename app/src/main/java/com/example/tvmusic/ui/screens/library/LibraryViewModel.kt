@@ -17,13 +17,23 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 enum class LibraryTab(val title: String) {
-    GOOGLE_DRIVE("Kho Google Drive"),
+    FOLDERS("Thư mục"),
+    GOOGLE_DRIVE("Quản lý Drive"),
     FAVORITES("Yêu thích"),
     RECENT("Nghe gần đây")
 }
 
+data class DriveFolderSummary(
+    val name: String,
+    val routeArg: String,
+    val trackCount: Int,
+    val coverUrl: String?,
+    val formatsText: String
+)
+
 data class LibraryUiState(
-    val selectedTab: LibraryTab = LibraryTab.GOOGLE_DRIVE,
+    val selectedTab: LibraryTab = LibraryTab.FOLDERS,
+    val folderSummaries: List<DriveFolderSummary> = emptyList(),
     val favorites: List<Track> = emptyList(),
     val recentTracks: List<Track> = emptyList(),
     val driveEntries: List<DriveEntry> = emptyList(),
@@ -42,7 +52,7 @@ class LibraryViewModel @Inject constructor(
     private val playbackConnection: PlaybackConnection
 ) : ViewModel() {
 
-    private val selectedTab = MutableStateFlow(LibraryTab.GOOGLE_DRIVE)
+    private val selectedTab = MutableStateFlow(LibraryTab.FOLDERS)
     private val driveInputUrl = MutableStateFlow("")
     private val driveInputTitle = MutableStateFlow("")
     private val isSyncingDrive = MutableStateFlow(false)
@@ -62,12 +72,17 @@ class LibraryViewModel @Inject constructor(
         driveStatusMessage
     ) { values ->
         @Suppress("UNCHECKED_CAST")
+        val driveTracks = values[4] as List<Track>
+        val summaries = buildFolderSummaries(driveTracks)
+
+        @Suppress("UNCHECKED_CAST")
         LibraryUiState(
             selectedTab = values[0] as LibraryTab,
+            folderSummaries = summaries,
             favorites = values[1] as List<Track>,
             recentTracks = values[2] as List<Track>,
             driveEntries = values[3] as List<DriveEntry>,
-            driveTracks = values[4] as List<Track>,
+            driveTracks = driveTracks,
             driveApiKey = values[5] as String,
             autoSyncEnabled = values[6] as Boolean,
             driveInputUrl = values[7] as String,
@@ -155,4 +170,33 @@ class LibraryViewModel @Inject constructor(
     }
 
     fun toggleFavorite(track: Track) { viewModelScope.launch { musicRepository.toggleFavorite(track) } }
+
+    private fun buildFolderSummaries(tracks: List<Track>): List<DriveFolderSummary> {
+        if (tracks.isEmpty()) return emptyList()
+        val grouped = tracks.groupBy { it.album.ifBlank { "Google Drive" } }
+        return buildList {
+            if (grouped.size > 1) {
+                add(
+                    DriveFolderSummary(
+                        name = "Tất cả bài hát",
+                        routeArg = "__ALL__",
+                        trackCount = tracks.size,
+                        coverUrl = tracks.firstOrNull { !it.artworkUrl.isNullOrBlank() }?.artworkUrl,
+                        formatsText = tracks.mapNotNull { it.formatLabel }.distinct().take(3).joinToString(" • ")
+                    )
+                )
+            }
+            grouped.forEach { (folder, list) ->
+                add(
+                    DriveFolderSummary(
+                        name = folder,
+                        routeArg = folder,
+                        trackCount = list.size,
+                        coverUrl = list.firstOrNull { !it.artworkUrl.isNullOrBlank() }?.artworkUrl,
+                        formatsText = list.mapNotNull { it.formatLabel }.distinct().take(3).joinToString(" • ")
+                    )
+                )
+            }
+        }
+    }
 }

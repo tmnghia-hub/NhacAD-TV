@@ -53,10 +53,10 @@ fun SectionRow(
             itemsIndexed(
                 items = section.tracks,
                 key = { _, track -> "${section.id}_${track.id}" },
-                contentType = { _, _ -> "youtube_track_card" }
+                contentType = { _, _ -> "drive_track_card" }
             ) { index, track ->
                 val itemModifier = if (index == 0 && firstItemFocusRequester != null) Modifier.focusRequester(firstItemFocusRequester) else Modifier
-                TrackCard(track = track, onClick = { onTrackClick(track, section.tracks) }, modifier = itemModifier, isPlayingNow = track.id == currentPlayingTrackId, cardWidth = 252.dp)
+                TrackCard(track = track, onClick = { onTrackClick(track, section.tracks) }, modifier = itemModifier, isPlayingNow = track.id == currentPlayingTrackId)
             }
         }
     }

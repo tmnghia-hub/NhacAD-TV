@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -32,6 +33,10 @@ private val TvDarkColorScheme = darkColorScheme(
     border = TvColors.BorderMuted
 )
 
+val TvAmbientBackgroundBrush = Brush.verticalGradient(
+    colors = listOf(TvColors.Background, TvColors.BackgroundGradientEnd)
+)
+
 @Composable
 fun TvMusicTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = TvDarkColorScheme, typography = TvMusicTypography, content = content)
@@ -42,12 +47,12 @@ fun TvMusicTheme(content: @Composable () -> Unit) {
 private fun TvMusicThemePreview() {
     TvMusicTheme {
         Column(
-            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = 48.dp, vertical = 27.dp),
+            modifier = Modifier.fillMaxSize().background(TvAmbientBackgroundBrush).padding(horizontal = 48.dp, vertical = 27.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(text = "YouTube TV Music Theme", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground)
-            Text(text = "YouTube Red • LIVE Radio & Lossless Audio", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-            Text(text = "Google Drive FLAC/WAV • VOV • Audius • Jamendo • Archive", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(text = "TV Music • Midnight Navy & Cyan", style = MaterialTheme.typography.headlineLarge, color = TvColors.TextPrimary)
+            Text(text = "Google Drive Lossless • FLAC / WAV / ALAC / MP3", style = MaterialTheme.typography.titleLarge, color = TvColors.Primary)
+            Text(text = "Tối ưu 10-Foot UI & Điều hướng D-Pad mượt 60fps", style = MaterialTheme.typography.bodyLarge, color = TvColors.TextSecondary)
         }
     }
 }
