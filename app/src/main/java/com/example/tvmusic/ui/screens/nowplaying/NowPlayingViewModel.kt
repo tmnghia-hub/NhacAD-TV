@@ -7,10 +7,10 @@ import com.example.tvmusic.domain.model.Track
 import com.example.tvmusic.domain.repository.MusicRepository
 import com.example.tvmusic.player.PlaybackConnection
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -49,6 +49,7 @@ class NowPlayingViewModel @Inject constructor(
     fun seekToPrevious() = playbackConnection.seekToPrevious()
     fun seekForward10s() = playbackConnection.seekForward10s()
     fun seekBackward10s() = playbackConnection.seekBackward10s()
+    fun seekTo(positionMs: Long) = playbackConnection.seekTo(positionMs)
     fun toggleShuffle() = playbackConnection.toggleShuffle()
     fun cycleRepeatMode() = playbackConnection.cycleRepeatMode()
     fun cyclePlaybackSpeed() = playbackConnection.cyclePlaybackSpeed()

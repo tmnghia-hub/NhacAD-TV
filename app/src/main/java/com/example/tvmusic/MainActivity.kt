@@ -1,17 +1,24 @@
 package com.example.tvmusic
 
 import android.Manifest
+import android.app.UiModeManager
+import android.content.Context
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.tvmusic.domain.repository.MusicRepository
 import com.example.tvmusic.player.PlaybackConnection
+import com.example.tvmusic.ui.mobile.MobileMusicApp
+import com.example.tvmusic.ui.mobile.theme.MobileMusicTheme
 import com.example.tvmusic.ui.navigation.TvMusicApp
 import com.example.tvmusic.ui.theme.TvMusicTheme
 import com.example.tvmusic.updater.AppUpdater
@@ -32,13 +39,27 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val isTv = isAndroidTvDevice()
+        requestedOrientation = if (isTv) {
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        } else {
+            enableEdgeToEdge()
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+
         requestNotificationPermissionIfNeeded()
         playbackConnection.connect()
         appUpdater.checkForUpdate(silent = true)
 
         setContent {
-            TvMusicTheme {
-                TvMusicApp(playbackConnection = playbackConnection)
+            if (isTv) {
+                TvMusicTheme {
+                    TvMusicApp(playbackConnection = playbackConnection)
+                }
+            } else {
+                MobileMusicTheme {
+                    MobileMusicApp(playbackConnection = playbackConnection)
+                }
             }
         }
     }
@@ -55,6 +76,15 @@ class MainActivity : ComponentActivity() {
             return true
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    private fun isAndroidTvDevice(): Boolean {
+        val uiModeManager = getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
+        if (uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION) {
+            return true
+        }
+        return packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) &&
+            !packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
     }
 
     private fun requestNotificationPermissionIfNeeded() {
