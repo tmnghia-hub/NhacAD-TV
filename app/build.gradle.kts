@@ -16,6 +16,11 @@ val localProperties = Properties().apply {
 }
 val googleDriveApiKey: String = localProperties.getProperty("googleDrive.apiKey", "")
 val googleDriveFolderId: String = localProperties.getProperty("googleDrive.folderId", "")
+val githubRepo: String = System.getenv("GITHUB_REPOSITORY")
+    ?: localProperties.getProperty("github.repo", "")
+
+val appVersionCode: Int = (project.findProperty("appVersionCode") as? String)?.toIntOrNull() ?: 100
+val appVersionName: String = (project.findProperty("appVersionName") as? String) ?: "1.2.100"
 
 android {
     namespace = "com.example.tvmusic"
@@ -25,11 +30,24 @@ android {
         applicationId = "com.example.tvmusic"
         minSdk = 24
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         buildConfigField("String", "GOOGLE_DRIVE_API_KEY", "\"$googleDriveApiKey\"")
         buildConfigField("String", "GOOGLE_DRIVE_FOLDER_ID", "\"$googleDriveFolderId\"")
+        buildConfigField("String", "GITHUB_REPO", "\"$githubRepo\"")
+    }
+
+    signingConfigs {
+        getByName("debug") {
+            val fixedDebugKeystore = file("debug.keystore")
+            if (fixedDebugKeystore.exists()) {
+                storeFile = fixedDebugKeystore
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
     }
 
     buildTypes {

@@ -1,6 +1,7 @@
 package com.example.tvmusic.di
 
 import com.example.tvmusic.BuildConfig
+import com.example.tvmusic.data.remote.api.GitHubReleaseApi
 import com.example.tvmusic.data.remote.api.GoogleDriveApi
 import dagger.Module
 import dagger.Provides
@@ -47,7 +48,7 @@ object NetworkModule {
         val builder = OkHttpClient.Builder()
             .addInterceptor(userAgentInterceptor)
             .connectTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
         if (BuildConfig.DEBUG) {
             builder.addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC })
         }
@@ -63,5 +64,16 @@ object NetworkModule {
             .addConverterFactory(converterFactory)
             .build()
             .create(GoogleDriveApi::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideGitHubReleaseApi(okHttpClient: OkHttpClient, converterFactory: Converter.Factory): GitHubReleaseApi {
+        return Retrofit.Builder()
+            .baseUrl("https://api.github.com/")
+            .client(okHttpClient)
+            .addConverterFactory(converterFactory)
+            .build()
+            .create(GitHubReleaseApi::class.java)
     }
 }

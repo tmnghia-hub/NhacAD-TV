@@ -14,6 +14,7 @@ import com.example.tvmusic.domain.repository.MusicRepository
 import com.example.tvmusic.player.PlaybackConnection
 import com.example.tvmusic.ui.navigation.TvMusicApp
 import com.example.tvmusic.ui.theme.TvMusicTheme
+import com.example.tvmusic.updater.AppUpdater
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -23,6 +24,7 @@ class MainActivity : ComponentActivity() {
 
     @Inject lateinit var playbackConnection: PlaybackConnection
     @Inject lateinit var musicRepository: MusicRepository
+    @Inject lateinit var appUpdater: AppUpdater
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -32,6 +34,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         requestNotificationPermissionIfNeeded()
         playbackConnection.connect()
+        appUpdater.checkForUpdate(silent = true)
 
         setContent {
             TvMusicTheme {

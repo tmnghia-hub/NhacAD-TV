@@ -7,6 +7,8 @@ import com.example.tvmusic.domain.model.PlaybackState
 import com.example.tvmusic.domain.model.Track
 import com.example.tvmusic.domain.repository.MusicRepository
 import com.example.tvmusic.player.PlaybackConnection
+import com.example.tvmusic.updater.AppUpdater
+import com.example.tvmusic.updater.UpdateUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,6 +18,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.io.File
 import javax.inject.Inject
 
 data class HomeUiState(
@@ -35,7 +38,8 @@ data class HomeUiState(
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val musicRepository: MusicRepository,
-    private val playbackConnection: PlaybackConnection
+    private val playbackConnection: PlaybackConnection,
+    private val appUpdater: AppUpdater
 ) : ViewModel() {
 
     private val selectedSectionId = MutableStateFlow<String?>(null)
@@ -59,6 +63,7 @@ class HomeViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     val playbackState: StateFlow<PlaybackState> = playbackConnection.playbackState
+    val updateState: StateFlow<UpdateUiState> = appUpdater.updateState
 
     init {
         viewModelScope.launch {
@@ -78,9 +83,7 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    fun selectSectionFilter(sectionId: String?) {
-        selectedSectionId.value = sectionId
-    }
+    fun selectSectionFilter(sectionId: String?) { selectedSectionId.value = sectionId }
 
     fun syncNow() {
         viewModelScope.launch {
@@ -100,4 +103,9 @@ class HomeViewModel @Inject constructor(
         playbackConnection.playTrack(track, queue)
         viewModelScope.launch { musicRepository.recordPlayHistory(track) }
     }
+
+    fun checkForUpdate() = appUpdater.checkForUpdate(silent = false)
+    fun downloadAndInstallUpdate(versionName: String, apkUrl: String) = appUpdater.downloadAndInstall(versionName, apkUrl)
+    fun installReadyUpdate(apkFile: File, versionName: String) = appUpdater.launchInstall(apkFile, versionName)
+    fun dismissUpdateBanner() = appUpdater.dismissUpdateBanner()
 }
