@@ -438,7 +438,7 @@ fun MobileSearchScreen(
 private fun MobileSearchPreview() {
     val t = Track(
         id = "1",
-        driveFileId = "1",
+        sourceId = "1",
         title = "Diễm Xưa (Master 24-bit)",
         artist = "Nhạc Trịnh • FLAC",
         album = "Nhạc Trịnh",
