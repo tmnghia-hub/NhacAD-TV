@@ -19,6 +19,11 @@ interface MusicRepository {
     fun observeRecentTracks(): Flow<List<Track>>
     suspend fun recordPlayHistory(track: Track)
 
+    fun observeSearchHistory(): Flow<List<String>>
+    suspend fun recordSearchHistory(query: String)
+    suspend fun removeSearchHistory(query: String)
+    suspend fun clearSearchHistory()
+
     fun observeDriveEntries(): Flow<List<DriveEntry>>
     fun observeDriveTracks(): Flow<List<Track>>
     fun observeDriveApiKey(): Flow<String>

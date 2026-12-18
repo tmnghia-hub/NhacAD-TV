@@ -59,12 +59,14 @@ class LocalLibraryDataSource @Inject constructor(
 ) {
     private val favoritesKey = stringPreferencesKey("favorite_tracks_json")
     private val recentKey = stringPreferencesKey("recent_tracks_json")
+    private val searchHistoryKey = stringPreferencesKey("search_history_json")
     private val driveEntriesKey = stringPreferencesKey("drive_entries_json")
     private val driveTracksKey = stringPreferencesKey("drive_tracks_json")
     private val driveApiKeyPref = stringPreferencesKey("drive_api_key")
     private val autoSyncPref = booleanPreferencesKey("drive_auto_sync_enabled")
     private val lastSyncMsPref = longPreferencesKey("drive_last_sync_ms")
     private val maxRecentCount = 60
+    private val maxSearchHistoryCount = 10
 
     fun observeFavorites(): Flow<List<Track>> = dataStore.data.map { decodeTracks(it[favoritesKey]) }
     fun observeFavoriteIds(): Flow<Set<String>> = observeFavorites().map { tracks -> tracks.map { it.id }.toSet() }
@@ -89,6 +91,31 @@ class LocalLibraryDataSource @Inject constructor(
         }
     }
 
+    fun observeSearchHistory(): Flow<List<String>> = dataStore.data.map { decodeStringList(it[searchHistoryKey]) }
+
+    suspend fun recordSearchHistory(query: String) {
+        val trimmed = query.trim()
+        if (trimmed.length < 2) return
+        dataStore.edit { prefs ->
+            val current = decodeStringList(prefs[searchHistoryKey]).toMutableList()
+            current.removeAll { it.equals(trimmed, ignoreCase = true) }
+            current.add(0, trimmed)
+            prefs[searchHistoryKey] = json.encodeToString(current.take(maxSearchHistoryCount))
+        }
+    }
+
+    suspend fun removeSearchHistory(query: String) {
+        dataStore.edit { prefs ->
+            val current = decodeStringList(prefs[searchHistoryKey]).toMutableList()
+            current.removeAll { it.equals(query, ignoreCase = true) }
+            prefs[searchHistoryKey] = json.encodeToString(current)
+        }
+    }
+
+    suspend fun clearSearchHistory() {
+        dataStore.edit { prefs -> prefs.remove(searchHistoryKey) }
+    }
+
     fun observeDriveEntries(): Flow<List<DriveEntry>> = dataStore.data.map { decodeDriveEntries(it[driveEntriesKey]) }
     fun observeDriveTracks(): Flow<List<Track>> = dataStore.data.map { decodeTracks(it[driveTracksKey]) }
     fun observeDriveApiKey(): Flow<String> = dataStore.data.map { it[driveApiKeyPref].orEmpty() }
@@ -101,17 +128,8 @@ class LocalLibraryDataSource @Inject constructor(
     suspend fun isAutoSyncEnabledSnapshot(): Boolean = dataStore.data.first()[autoSyncPref] ?: true
     suspend fun getLastSyncTimeMsSnapshot(): Long = dataStore.data.first()[lastSyncMsPref] ?: 0L
 
-    suspend fun saveDriveApiKey(apiKey: String) {
-        dataStore.edit { prefs -> prefs[driveApiKeyPref] = apiKey.trim() }
-    }
-
-    suspend fun setAutoSyncEnabled(enabled: Boolean) {
-        dataStore.edit { prefs -> prefs[autoSyncPref] = enabled }
-    }
-
-    suspend fun updateLastSyncTimeMs(timeMs: Long) {
-        dataStore.edit { prefs -> prefs[lastSyncMsPref] = timeMs }
-    }
+    suspend fun saveDriveApiKey(apiKey: String) { dataStore.edit { it[driveApiKeyPref] = apiKey.trim() } }
+    suspend fun setAutoSyncEnabled(enabled: Boolean) { dataStore.edit { it[autoSyncPref] = enabled } }
 
     suspend fun upsertDriveEntry(entry: DriveEntry, tracksForEntry: List<Track>) {
         dataStore.edit { prefs ->
@@ -121,7 +139,6 @@ class LocalLibraryDataSource @Inject constructor(
             prefs[driveEntriesKey] = json.encodeToString(entries.map {
                 StoredDriveEntryDto(it.id, it.driveId, it.title, it.isFolder, it.originalUrl, it.trackCount)
             })
-
             val existingTracks = decodeTracks(prefs[driveTracksKey]).toMutableList()
             val newIds = tracksForEntry.map { it.id }.toSet()
             existingTracks.removeAll { it.id in newIds }
@@ -155,6 +172,11 @@ class LocalLibraryDataSource @Inject constructor(
                 prefs[driveTracksKey] = encodeTracks(tracks)
             }
         }
+    }
+
+    private fun decodeStringList(raw: String?): List<String> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return runCatching { json.decodeFromString<List<String>>(raw) }.getOrDefault(emptyList())
     }
 
     private fun decodeDriveEntries(raw: String?): List<DriveEntry> {

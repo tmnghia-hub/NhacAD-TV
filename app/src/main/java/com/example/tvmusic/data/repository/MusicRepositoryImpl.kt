@@ -46,24 +46,11 @@ class MusicRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getHomeSections(forceRefresh: Boolean): Result<List<HomeSection>> {
-        if (forceRefresh) {
-            refreshGoogleDrive()
-        } else {
-            syncDriveIfDue(force = false)
-        }
-        val sections = buildHomeSections(
-            driveTracks = localLibrary.getDriveTracksSnapshot(),
-            recentTracks = localLibrary.observeRecentTracks().let { emptyList() },
-            favorites = emptyList()
-        )
-        return Result.success(sections)
+        if (forceRefresh) refreshGoogleDrive() else syncDriveIfDue(force = false)
+        return Result.success(buildHomeSections(localLibrary.getDriveTracksSnapshot(), emptyList(), emptyList()))
     }
 
-    override suspend fun searchDrive(
-        query: String,
-        folderFilter: String?,
-        formatFilter: String?
-    ): SearchResult = withContext(Dispatchers.IO) {
+    override suspend fun searchDrive(query: String, folderFilter: String?, formatFilter: String?): SearchResult = withContext(Dispatchers.IO) {
         val trimmed = query.trim()
         val all = localLibrary.getDriveTracksSnapshot()
         val filtered = all.filter { track ->
@@ -84,9 +71,7 @@ class MusicRepositoryImpl @Inject constructor(
         lyricsCache[track.id]?.let { return it }
         val url = track.lyricsUrl ?: return null
         return withContext(Dispatchers.IO) {
-            googleDriveDataSource.fetchTextContent(url)?.also { loaded ->
-                lyricsCache[track.id] = loaded
-            }
+            googleDriveDataSource.fetchTextContent(url)?.also { lyricsCache[track.id] = it }
         }
     }
 
@@ -95,6 +80,11 @@ class MusicRepositoryImpl @Inject constructor(
     override suspend fun toggleFavorite(track: Track) = localLibrary.toggleFavorite(track)
     override fun observeRecentTracks(): Flow<List<Track>> = localLibrary.observeRecentTracks()
     override suspend fun recordPlayHistory(track: Track) = localLibrary.recordPlayHistory(track)
+
+    override fun observeSearchHistory(): Flow<List<String>> = localLibrary.observeSearchHistory()
+    override suspend fun recordSearchHistory(query: String) = localLibrary.recordSearchHistory(query)
+    override suspend fun removeSearchHistory(query: String) = localLibrary.removeSearchHistory(query)
+    override suspend fun clearSearchHistory() = localLibrary.clearSearchHistory()
 
     override fun observeDriveEntries(): Flow<List<DriveEntry>> = localLibrary.observeDriveEntries()
     override fun observeDriveTracks(): Flow<List<Track>> = localLibrary.observeDriveTracks()
@@ -155,9 +145,7 @@ class MusicRepositoryImpl @Inject constructor(
                 supervisorScope {
                     entries.map { entry ->
                         async {
-                            val fetched = runCatching {
-                                googleDriveDataSource.fetchTracksForEntry(entry, apiKey)
-                            }
+                            val fetched = runCatching { googleDriveDataSource.fetchTracksForEntry(entry, apiKey) }
                             val resolvedTracks = fetched.getOrElse {
                                 if (entry.isFolder) oldTracks.filter { it.album == entry.title }
                                 else oldTracks.filter { it.sourceId == entry.driveId }
@@ -202,61 +190,21 @@ class MusicRepositoryImpl @Inject constructor(
         }
     }
 
-    private fun buildHomeSections(
-        driveTracks: List<Track>,
-        recentTracks: List<Track>,
-        favorites: List<Track>
-    ): List<HomeSection> = buildList {
+    private fun buildHomeSections(driveTracks: List<Track>, recentTracks: List<Track>, favorites: List<Track>): List<HomeSection> = buildList {
         if (recentTracks.isNotEmpty()) {
-            add(
-                HomeSection(
-                    id = "recent_played",
-                    title = "Nghe gần đây",
-                    subtitle = "Tiếp tục phát ngay các bài vừa nghe",
-                    source = MusicSource.GOOGLE_DRIVE,
-                    style = SectionStyle.HORIZONTAL_CARDS,
-                    tracks = recentTracks.take(20)
-                )
-            )
+            add(HomeSection("recent_played", "Nghe gần đây", "Tiếp tục phát ngay các bài vừa nghe", MusicSource.GOOGLE_DRIVE, SectionStyle.HORIZONTAL_CARDS, recentTracks.take(20)))
         }
         if (driveTracks.isNotEmpty()) {
             val byFolder = driveTracks.groupBy { it.album.ifBlank { "Google Drive" } }
             if (byFolder.size > 1) {
-                add(
-                    HomeSection(
-                        id = "all_drive",
-                        title = "Tất cả nhạc Google Drive (${driveTracks.size} bài)",
-                        subtitle = "Lossless FLAC, WAV, ALAC, MP3, M4A, OGG, OPUS",
-                        source = MusicSource.GOOGLE_DRIVE,
-                        style = SectionStyle.HORIZONTAL_CARDS,
-                        tracks = driveTracks
-                    )
-                )
+                add(HomeSection("all_drive", "Tất cả nhạc Google Drive (${driveTracks.size} bài)", "Lossless FLAC, WAV, ALAC, MP3, M4A, OGG, OPUS", MusicSource.GOOGLE_DRIVE, SectionStyle.HORIZONTAL_CARDS, driveTracks))
             }
             byFolder.forEach { (folderName, tracks) ->
-                add(
-                    HomeSection(
-                        id = "folder_${folderName.hashCode()}",
-                        title = folderName,
-                        subtitle = "${tracks.size} bài hát • Google Drive",
-                        source = MusicSource.GOOGLE_DRIVE,
-                        style = SectionStyle.HORIZONTAL_CARDS,
-                        tracks = tracks
-                    )
-                )
+                add(HomeSection("folder_${folderName.hashCode()}", folderName, "${tracks.size} bài hát • Google Drive", MusicSource.GOOGLE_DRIVE, SectionStyle.HORIZONTAL_CARDS, tracks))
             }
         }
         if (favorites.isNotEmpty()) {
-            add(
-                HomeSection(
-                    id = "favorites_shelf",
-                    title = "Bài hát yêu thích",
-                    subtitle = "${favorites.size} bài đã lưu",
-                    source = MusicSource.GOOGLE_DRIVE,
-                    style = SectionStyle.HORIZONTAL_CARDS,
-                    tracks = favorites
-                )
-            )
+            add(HomeSection("favorites_shelf", "Bài hát yêu thích", "${favorites.size} bài đã lưu", MusicSource.GOOGLE_DRIVE, SectionStyle.HORIZONTAL_CARDS, favorites))
         }
     }
 }
