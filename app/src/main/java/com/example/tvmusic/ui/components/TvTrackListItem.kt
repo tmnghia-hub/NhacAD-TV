@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
@@ -48,22 +49,22 @@ fun TvTrackListItem(
     isFavorite: Boolean = false,
     onToggleFavorite: (() -> Unit)? = null
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(10.dp)
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(
             onClick = onClick,
             modifier = Modifier.weight(1f),
             shape = ClickableSurfaceDefaults.shape(shape = shape),
             colors = ClickableSurfaceDefaults.colors(
-                containerColor = if (isPlayingNow) TvColors.SurfaceVariant else TvColors.Surface,
+                containerColor = if (isPlayingNow) Color(0xFF1F2B23) else TvColors.Surface,
                 contentColor = TvColors.TextPrimary,
                 focusedContainerColor = TvColors.SurfaceVariant,
                 focusedContentColor = TvColors.FocusWhite
             ),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1.015f),
             border = ClickableSurfaceDefaults.border(
-                border = if (isPlayingNow) Border(BorderStroke(1.dp, TvColors.Primary.copy(alpha = 0.55f)), shape = shape) else Border.None,
-                focusedBorder = Border(border = BorderStroke(2.dp, TvColors.Primary), shape = shape)
+                border = if (isPlayingNow) Border(BorderStroke(1.dp, TvColors.Primary.copy(alpha = 0.6f)), shape = shape) else Border.None,
+                focusedBorder = Border(border = BorderStroke(2.dp, TvColors.FocusWhite), shape = shape)
             )
         ) {
             Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -74,7 +75,7 @@ fun TvTrackListItem(
                     Text(text = indexLabel, style = MaterialTheme.typography.labelLarge, color = TvColors.TextSecondary, modifier = Modifier.width(28.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                 }
-                TvArtworkImage(track.artworkUrl, track.title, false, Modifier.size(50.dp), 8.dp, 140, false, track.source, bottomRightLabel = null)
+                TvArtworkImage(track.artworkUrl, track.title, false, Modifier.size(48.dp), 6.dp, 140, false, track.source, bottomRightLabel = null)
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = track.title, style = MaterialTheme.typography.titleMedium, color = if (isPlayingNow) TvColors.Primary else TvColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -88,8 +89,8 @@ fun TvTrackListItem(
                     Spacer(modifier = Modifier.width(10.dp))
                 }
                 if (!track.formatLabel.isNullOrBlank()) {
-                    Box(modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(TvColors.BadgeHiRes).padding(horizontal = 8.dp, vertical = 3.dp)) {
-                        Text(text = track.formatLabel, style = MaterialTheme.typography.labelMedium, color = TvColors.Secondary)
+                    Box(modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(TvColors.SurfaceVariant).padding(horizontal = 8.dp, vertical = 3.dp)) {
+                        Text(text = track.formatLabel, style = MaterialTheme.typography.labelMedium, color = TvColors.TextPrimary)
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                 }
@@ -99,7 +100,7 @@ fun TvTrackListItem(
         if (onToggleFavorite != null) {
             IconButton(
                 onClick = onToggleFavorite,
-                colors = IconButtonDefaults.colors(containerColor = TvColors.Surface, contentColor = if (isFavorite) TvColors.Error else TvColors.TextSecondary, focusedContainerColor = TvColors.Primary, focusedContentColor = TvColors.OnPrimary)
+                colors = IconButtonDefaults.colors(containerColor = TvColors.Surface, contentColor = if (isFavorite) TvColors.Primary else TvColors.TextSecondary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)
             ) {
                 Icon(imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, contentDescription = if (isFavorite) "Bỏ yêu thích" else "Thêm yêu thích")
             }

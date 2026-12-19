@@ -21,9 +21,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -45,13 +49,12 @@ import com.example.tvmusic.ui.mobile.screens.MobileSearchRoute
 import com.example.tvmusic.ui.mobile.theme.MobileMusicTheme
 import com.example.tvmusic.ui.screens.folder.encodeFolderArg
 import com.example.tvmusic.ui.screens.library.LibraryTab
-import com.example.tvmusic.ui.theme.TvAmbientBackgroundBrush
 import com.example.tvmusic.ui.theme.TvColors
 
 private enum class MobileTab(val route: String, val title: String, val icon: ImageVector) {
     HOME("m_home", "Trang chủ", Icons.Rounded.Home),
     SEARCH("m_search", "Tìm kiếm", Icons.Rounded.Search),
-    LIBRARY("m_library", "Kho Drive", Icons.Rounded.LibraryMusic)
+    LIBRARY("m_library", "Thư viện", Icons.Rounded.LibraryMusic)
 }
 
 private const val ROUTE_MOBILE_FOLDER = "m_folder/{folderArg}"
@@ -89,14 +92,21 @@ fun MobileMusicApp(
         containerColor = TvColors.Background,
         bottomBar = {
             if (showBottomBars) {
-                Column(modifier = Modifier.background(TvColors.SurfaceElevated)) {
+                Column(
+                    modifier = Modifier.background(
+                        Brush.verticalGradient(listOf(Color(0xE6121212), TvColors.SurfaceElevated))
+                    )
+                ) {
                     MobileMiniPlayerBar(
                         playbackState = playbackState,
                         onOpenNowPlaying = { navController.navigate(ROUTE_MOBILE_PLAYER) },
                         onTogglePlayPause = playbackConnection::togglePlayPause,
                         onSeekNext = playbackConnection::seekToNext
                     )
-                    NavigationBar(containerColor = TvColors.SurfaceElevated) {
+                    NavigationBar(
+                        containerColor = TvColors.SurfaceElevated,
+                        tonalElevation = 0.dp
+                    ) {
                         MobileTab.entries.forEach { tab ->
                             val selected = currentRoute == tab.route ||
                                 (tab == MobileTab.LIBRARY && currentRoute == ROUTE_MOBILE_FOLDER)
@@ -104,11 +114,16 @@ fun MobileMusicApp(
                                 selected = selected,
                                 onClick = { navigateTab(tab.route) },
                                 icon = { Icon(tab.icon, contentDescription = tab.title) },
-                                label = { Text(tab.title) },
+                                label = {
+                                    Text(
+                                        text = tab.title,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                },
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = TvColors.Primary,
-                                    selectedTextColor = TvColors.Primary,
-                                    indicatorColor = TvColors.PrimaryContainer,
+                                    selectedIconColor = TvColors.FocusWhite,
+                                    selectedTextColor = TvColors.FocusWhite,
+                                    indicatorColor = Color.Transparent,
                                     unselectedIconColor = TvColors.TextSecondary,
                                     unselectedTextColor = TvColors.TextSecondary
                                 )
@@ -122,7 +137,7 @@ fun MobileMusicApp(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(TvAmbientBackgroundBrush)
+                .background(TvColors.Background)
                 .padding(innerPadding)
         ) {
             NavHost(navController = navController, startDestination = MobileTab.HOME.route) {

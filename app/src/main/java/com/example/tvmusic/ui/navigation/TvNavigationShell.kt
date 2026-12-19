@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.runtime.Composable
@@ -23,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
@@ -76,14 +76,14 @@ fun TvNavigationShell(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
-                        modifier = Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(TvColors.Primary),
+                        modifier = Modifier.size(36.dp).clip(CircleShape).background(TvColors.Primary),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(imageVector = Icons.Rounded.GraphicEq, contentDescription = null, tint = TvColors.OnPrimary, modifier = Modifier.size(22.dp))
                     }
                     if (isExpanded) {
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text(text = "TV MUSIC", style = MaterialTheme.typography.titleLarge, color = TvColors.TextPrimary)
+                        Text(text = "TV MUSIC", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = TvColors.TextPrimary)
                     }
                 }
 
@@ -111,8 +111,8 @@ fun TvNavigationShell(
                         colors = NavigationDrawerItemDefaults.colors(
                             containerColor = Color.Transparent,
                             contentColor = TvColors.TextSecondary,
-                            focusedContainerColor = TvColors.Primary,
-                            focusedContentColor = TvColors.OnPrimary,
+                            focusedContainerColor = TvColors.FocusWhite,
+                            focusedContentColor = TvColors.FocusContentDark,
                             selectedContainerColor = TvColors.SurfaceVariant,
                             selectedContentColor = TvColors.Primary
                         )
@@ -135,7 +135,7 @@ private fun TvNavigationShellPreview() {
     TvMusicTheme {
         TvNavigationShell(TvMusicDestination.HOME, sampleTrack, true, {}, drawerState = rememberDrawerState(DrawerValue.Open)) {
             Box(Modifier.fillMaxSize().background(TvAmbientBackgroundBrush).padding(48.dp)) {
-                Text("Midnight Navy & Cyan Navigation Shell", color = TvColors.TextPrimary)
+                Text("Spotify Dark TV Navigation Shell", color = TvColors.TextPrimary)
             }
         }
     }

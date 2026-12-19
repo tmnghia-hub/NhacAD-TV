@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
@@ -38,9 +39,9 @@ fun TrackCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isPlayingNow: Boolean = false,
-    cardWidth: Dp = 228.dp
+    cardWidth: Dp = 196.dp
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(10.dp)
     val badgeLabel = when {
         !track.formatLabel.isNullOrBlank() -> track.formatLabel
         track.durationMs > 0L -> formatTrackDuration(track.durationMs)
@@ -59,8 +60,8 @@ fun TrackCard(
         ),
         scale = CardDefaults.scale(focusedScale = 1.05f),
         border = CardDefaults.border(
-            border = if (isPlayingNow) Border(BorderStroke(1.5.dp, TvColors.Primary.copy(alpha = 0.65f)), shape = shape) else Border.None,
-            focusedBorder = Border(border = BorderStroke(2.5.dp, TvColors.Primary), shape = shape)
+            border = if (isPlayingNow) Border(BorderStroke(1.5.dp, TvColors.Primary.copy(alpha = 0.7f)), shape = shape) else Border.None,
+            focusedBorder = Border(border = BorderStroke(2.5.dp, TvColors.FocusWhite), shape = shape)
         )
     ) {
         Column(modifier = Modifier.padding(10.dp)) {
@@ -68,16 +69,16 @@ fun TrackCard(
                 artworkUrl = track.artworkUrl,
                 contentDescription = track.title,
                 isLive = false,
-                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 10f),
-                cornerRadius = 10.dp,
-                targetSizePx = 280,
+                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                cornerRadius = 8.dp,
+                targetSizePx = 300,
                 source = track.source,
                 bottomRightLabel = badgeLabel
             )
             Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = track.title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = if (isPlayingNow) TvColors.Primary else TvColors.TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

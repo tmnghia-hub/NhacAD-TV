@@ -31,8 +31,6 @@ import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +44,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
@@ -57,7 +56,6 @@ import coil3.request.allowRgb565
 import com.example.tvmusic.domain.model.MusicSource
 import com.example.tvmusic.domain.model.PlaybackState
 import com.example.tvmusic.domain.model.Track
-import com.example.tvmusic.ui.components.formatTrackDuration
 import com.example.tvmusic.ui.mobile.theme.MobileMusicTheme
 import com.example.tvmusic.ui.theme.TvColors
 import com.example.tvmusic.updater.UpdateUiState
@@ -69,7 +67,7 @@ fun MobileArtworkImage(
     artworkUrl: String?,
     contentDescription: String?,
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 10.dp,
+    cornerRadius: Dp = 8.dp,
     targetSizePx: Int = 280,
     badgeLabel: String? = null,
     embeddedArtwork: ByteArray? = null
@@ -80,14 +78,14 @@ fun MobileArtworkImage(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(cornerRadius))
-            .background(Brush.linearGradient(listOf(TvColors.SurfaceVariant, TvColors.Surface))),
+            .background(Brush.linearGradient(listOf(Color(0xFF283A30), TvColors.SurfaceVariant))),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = Icons.Rounded.MusicNote,
             contentDescription = null,
-            tint = TvColors.Primary.copy(alpha = 0.65f),
-            modifier = Modifier.size(32.dp)
+            tint = TvColors.Primary.copy(alpha = 0.7f),
+            modifier = Modifier.size(30.dp)
         )
         if (modelData != null) {
             AsyncImage(
@@ -104,10 +102,10 @@ fun MobileArtworkImage(
         if (!badgeLabel.isNullOrBlank()) {
             Box(
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
+                    .align(Alignment.BottomStart)
                     .padding(6.dp)
-                    .clip(RoundedCornerShape(5.dp))
-                    .background(Color(0xD90A101D))
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(Color(0xCC000000))
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             ) {
                 Text(text = badgeLabel, style = MaterialTheme.typography.labelMedium, color = TvColors.Primary)
@@ -123,39 +121,37 @@ fun MobileTrackCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        onClick = onClick,
-        modifier = modifier.width(156.dp),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = TvColors.Surface, contentColor = TvColors.TextPrimary),
-        border = if (isPlayingNow) BorderStroke(1.5.dp, TvColors.Primary) else null
+    Column(
+        modifier = modifier
+            .width(152.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .padding(bottom = 4.dp)
     ) {
-        Column(modifier = Modifier.padding(8.dp)) {
-            MobileArtworkImage(
-                artworkUrl = track.artworkUrl,
-                contentDescription = track.title,
-                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                cornerRadius = 10.dp,
-                targetSizePx = 280,
-                badgeLabel = track.formatLabel
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = track.title,
-                style = MaterialTheme.typography.titleMedium,
-                color = if (isPlayingNow) TvColors.Primary else TvColors.TextPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = track.artist,
-                style = MaterialTheme.typography.bodyMedium,
-                color = TvColors.TextSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        MobileArtworkImage(
+            artworkUrl = track.artworkUrl,
+            contentDescription = track.title,
+            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+            cornerRadius = 8.dp,
+            targetSizePx = 300,
+            badgeLabel = track.formatLabel
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = track.title,
+            style = MaterialTheme.typography.titleMedium,
+            color = if (isPlayingNow) TvColors.Primary else TvColors.TextPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = track.artist,
+            style = MaterialTheme.typography.bodyMedium,
+            color = TvColors.TextSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -169,26 +165,25 @@ fun MobileTrackListItem(
     isFavorite: Boolean = false,
     onToggleFavorite: (() -> Unit)? = null
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(8.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (isPlayingNow) TvColors.SurfaceVariant else TvColors.Surface)
-            .then(if (isPlayingNow) Modifier.border(BorderStroke(1.dp, TvColors.Primary.copy(alpha = 0.6f)), shape) else Modifier)
+            .background(if (isPlayingNow) Color(0xFF1F2B23) else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (isPlayingNow) {
-            Icon(Icons.Rounded.GraphicEq, null, tint = TvColors.Primary, modifier = Modifier.size(20.dp))
+            Icon(Icons.Rounded.GraphicEq, null, tint = TvColors.Primary, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(10.dp))
         } else if (!indexLabel.isNullOrBlank()) {
-            Text(indexLabel, style = MaterialTheme.typography.labelLarge, color = TvColors.TextSecondary, modifier = Modifier.width(24.dp))
-            Spacer(modifier = Modifier.width(6.dp))
+            Text(indexLabel, style = MaterialTheme.typography.bodyMedium, color = TvColors.TextSecondary, modifier = Modifier.width(22.dp))
+            Spacer(modifier = Modifier.width(8.dp))
         }
 
-        MobileArtworkImage(track.artworkUrl, track.title, Modifier.size(46.dp), cornerRadius = 8.dp, targetSizePx = 140)
+        MobileArtworkImage(track.artworkUrl, track.title, Modifier.size(48.dp), cornerRadius = 6.dp, targetSizePx = 140)
         Spacer(modifier = Modifier.width(12.dp))
 
         Column(modifier = Modifier.weight(1f)) {
@@ -199,19 +194,25 @@ fun MobileTrackListItem(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(
-                text = track.artist,
-                style = MaterialTheme.typography.bodyMedium,
-                color = TvColors.TextSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        if (!track.formatLabel.isNullOrBlank()) {
-            Spacer(modifier = Modifier.width(8.dp))
-            Box(modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(TvColors.BadgeHiRes).padding(horizontal = 6.dp, vertical = 2.dp)) {
-                Text(track.formatLabel, style = MaterialTheme.typography.labelMedium, color = TvColors.Primary)
+            Spacer(Modifier.height(2.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (!track.formatLabel.isNullOrBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(TvColors.SurfaceVariant)
+                            .padding(horizontal = 5.dp, vertical = 1.dp)
+                    ) {
+                        Text(track.formatLabel, style = MaterialTheme.typography.labelMedium, color = TvColors.TextPrimary)
+                    }
+                }
+                Text(
+                    text = track.artist,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TvColors.TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
 
@@ -220,7 +221,7 @@ fun MobileTrackListItem(
                 Icon(
                     imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                     contentDescription = "Yêu thích",
-                    tint = if (isFavorite) TvColors.Error else TvColors.TextSecondary
+                    tint = if (isFavorite) TvColors.Primary else TvColors.TextSecondary
                 )
             }
         }
@@ -242,37 +243,42 @@ fun MobileMiniPlayerBar(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 6.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onOpenNowPlaying),
-        color = TvColors.SurfaceVariant,
-        tonalElevation = 4.dp,
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, TvColors.BorderMuted)
+        color = Color(0xFF282828),
+        tonalElevation = 6.dp,
+        shape = RoundedCornerShape(10.dp)
     ) {
         Column {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 MobileArtworkImage(
                     artworkUrl = track.artworkUrl,
                     contentDescription = track.title,
-                    modifier = Modifier.size(44.dp),
-                    cornerRadius = 8.dp,
+                    modifier = Modifier.size(42.dp),
+                    cornerRadius = 6.dp,
                     targetSizePx = 120,
                     embeddedArtwork = playbackState.embeddedArtwork
                 )
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(track.title, style = MaterialTheme.typography.titleMedium, color = TvColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        text = track.title,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = TvColors.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                     Text(
                         text = buildList {
                             add(track.album.ifBlank { "Google Drive" })
                             track.formatLabel?.let(::add)
                         }.joinToString(" • "),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = TvColors.Primary,
+                        color = TvColors.TextSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -281,15 +287,16 @@ fun MobileMiniPlayerBar(
                     Icon(
                         imageVector = if (playbackState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                         contentDescription = if (playbackState.isPlaying) "Tạm dừng" else "Phát",
-                        tint = TvColors.Primary
+                        tint = TvColors.FocusWhite,
+                        modifier = Modifier.size(28.dp)
                     )
                 }
                 IconButton(onClick = onSeekNext) {
-                    Icon(Icons.Rounded.SkipNext, "Bài tiếp", tint = TvColors.TextPrimary)
+                    Icon(Icons.Rounded.SkipNext, "Bài tiếp", tint = TvColors.TextSecondary)
                 }
             }
-            Box(modifier = Modifier.fillMaxWidth().height(2.5.dp).background(TvColors.Surface)) {
-                Box(modifier = Modifier.fillMaxWidth(progress).fillMaxHeight().background(TvColors.Primary))
+            Box(modifier = Modifier.fillMaxWidth().height(2.dp).padding(horizontal = 8.dp).background(Color(0xFF444444))) {
+                Box(modifier = Modifier.fillMaxWidth(progress).fillMaxHeight().background(TvColors.FocusWhite))
             }
         }
     }
@@ -305,7 +312,7 @@ fun MobileUpdateBanner(
     modifier: Modifier = Modifier
 ) {
     if (state == UpdateUiState.Idle) return
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(12.dp)
     Column(
         modifier = modifier
             .fillMaxWidth()
