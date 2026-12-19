@@ -9,7 +9,9 @@ import com.example.tvmusic.domain.model.Track
 import com.example.tvmusic.domain.repository.MusicRepository
 import com.example.tvmusic.player.PlaybackConnection
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -71,7 +73,7 @@ class FolderDetailViewModel @Inject constructor(
             totalSizeSummary = sizeSummary,
             isSyncing = syncing
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FolderDetailUiState(folderName = folderName))
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FolderDetailUiState(folderName = folderName))
 
     val playbackState: StateFlow<PlaybackState> = playbackConnection.playbackState
 

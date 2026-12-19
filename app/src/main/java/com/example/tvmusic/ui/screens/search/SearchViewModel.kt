@@ -7,7 +7,9 @@ import com.example.tvmusic.domain.model.Track
 import com.example.tvmusic.domain.repository.MusicRepository
 import com.example.tvmusic.player.PlaybackConnection
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -131,7 +133,7 @@ class SearchViewModel @Inject constructor(
                 val normAlbum = normalizeVietnamese(track.album)
                 val normArtist = normalizeVietnamese(track.artist)
                 val normFormat = normalizeVietnamese(track.formatLabel.orEmpty())
-                val normLyrics = normalizeVietnamese(track.lyrics.orEmpty())
+                val normLyrics = if (track.lyrics.isNullOrBlank()) "" else normalizeVietnamese(track.lyrics)
 
                 val searchPool = when (scope) {
                     SearchScope.TITLE -> normTitle
@@ -174,7 +176,7 @@ class SearchViewModel @Inject constructor(
             results = sortedResults,
             totalDriveCount = allTracks.size
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchUiState())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchUiState())
 
     val playbackState: StateFlow<PlaybackState> = playbackConnection.playbackState
 

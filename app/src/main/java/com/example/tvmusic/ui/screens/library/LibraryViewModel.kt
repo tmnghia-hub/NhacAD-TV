@@ -8,7 +8,9 @@ import com.example.tvmusic.domain.model.Track
 import com.example.tvmusic.domain.repository.MusicRepository
 import com.example.tvmusic.player.PlaybackConnection
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -90,7 +92,7 @@ class LibraryViewModel @Inject constructor(
             isSyncingDrive = values[9] as Boolean,
             driveStatusMessage = values[10] as String?
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState())
 
     val playbackState: StateFlow<PlaybackState> = playbackConnection.playbackState
 

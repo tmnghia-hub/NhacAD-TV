@@ -1,6 +1,5 @@
 package com.example.tvmusic.di
 
-import com.example.tvmusic.BuildConfig
 import com.example.tvmusic.data.remote.api.GitHubReleaseApi
 import com.example.tvmusic.data.remote.api.GoogleDriveApi
 import dagger.Module
@@ -10,8 +9,8 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.serialization.json.Json
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
-import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Converter
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
@@ -45,14 +44,12 @@ object NetworkModule {
                 .build()
             chain.proceed(request)
         }
-        val builder = OkHttpClient.Builder()
+        return OkHttpClient.Builder()
             .addInterceptor(userAgentInterceptor)
+            .connectionPool(ConnectionPool(5, 5, TimeUnit.MINUTES))
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
-        if (BuildConfig.DEBUG) {
-            builder.addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC })
-        }
-        return builder.build()
+            .build()
     }
 
     @Provides

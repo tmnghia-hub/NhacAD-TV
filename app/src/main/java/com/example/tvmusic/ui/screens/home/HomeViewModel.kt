@@ -10,11 +10,13 @@ import com.example.tvmusic.player.PlaybackConnection
 import com.example.tvmusic.updater.AppUpdater
 import com.example.tvmusic.updater.UpdateUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -60,7 +62,7 @@ class HomeViewModel @Inject constructor(
             autoSyncEnabled = autoSync,
             lastSyncTimeMs = lastSyncMs
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     val playbackState: StateFlow<PlaybackState> = playbackConnection.playbackState
     val updateState: StateFlow<UpdateUiState> = appUpdater.updateState
@@ -73,10 +75,10 @@ class HomeViewModel @Inject constructor(
         }
         viewModelScope.launch {
             while (isActive) {
-                delay(5 * 60_000L)
+                delay(30 * 60_000L)
                 if (uiState.value.autoSyncEnabled) {
                     isSyncing.value = true
-                    musicRepository.syncDriveIfDue(force = true)
+                    musicRepository.syncDriveIfDue(force = false)
                     isSyncing.value = false
                 }
             }

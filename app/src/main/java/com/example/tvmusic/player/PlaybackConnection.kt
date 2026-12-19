@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -162,13 +163,22 @@ class PlaybackConnection @Inject constructor(
     fun playQueue(tracks: List<Track>, startIndex: Int = 0) {
         if (tracks.isEmpty()) return
         val safeIndex = startIndex.coerceIn(0, tracks.lastIndex)
+        val maxQueueSize = 250
+        val (windowedTracks, adjustedIndex) = if (tracks.size > maxQueueSize) {
+            val half = maxQueueSize / 2
+            val start = (safeIndex - half).coerceIn(0, tracks.size - maxQueueSize)
+            tracks.subList(start, start + maxQueueSize).toList() to (safeIndex - start)
+        } else {
+            tracks to safeIndex
+        }
         scope.launch {
             val controller = awaitController() ?: return@launch
-            cachedQueue = tracks
-            lastTrackId = tracks[safeIndex].id
+            val mediaItems = withContext(Dispatchers.Default) { windowedTracks.map { it.toMediaItem() } }
+            cachedQueue = windowedTracks
+            lastTrackId = windowedTracks[adjustedIndex].id
             embeddedArtworkBytes = null
             embeddedLyricsText = null
-            controller.setMediaItems(tracks.map { it.toMediaItem() }, safeIndex, 0L)
+            controller.setMediaItems(mediaItems, adjustedIndex, 0L)
             controller.prepare()
             controller.play()
             _playbackState.update { it.copy(errorMessage = null, embeddedArtwork = null, embeddedLyrics = null) }
@@ -316,6 +326,9 @@ class PlaybackConnection @Inject constructor(
     fun release() {
         stopProgressPolling()
         sleepTimerJob?.cancel()
+        cachedQueue = emptyList()
+        embeddedArtworkBytes = null
+        embeddedLyricsText = null
         mediaController?.removeListener(playerListener)
         controllerFuture?.let { MediaController.releaseFuture(it) }
         controllerFuture = null
@@ -339,7 +352,7 @@ class PlaybackConnection @Inject constructor(
                     val dur = resolveDuration(controller)
                     _playbackState.update { it.copy(currentPositionMs = pos, durationMs = dur) }
                 }
-                delay(400L)
+                delay(1_000L)
             }
         }
     }

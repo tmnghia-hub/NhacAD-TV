@@ -77,7 +77,10 @@ class MusicRepositoryImpl @Inject constructor(
         lyricsCache[track.id]?.let { return it }
         val url = track.lyricsUrl ?: return null
         return withContext(Dispatchers.IO) {
-            googleDriveDataSource.fetchTextContent(url)?.also { lyricsCache[track.id] = it }
+            googleDriveDataSource.fetchTextContent(url)?.also {
+                if (lyricsCache.size >= 50) lyricsCache.clear()
+                lyricsCache[track.id] = it
+            }
         }
     }
 
@@ -180,13 +183,16 @@ class MusicRepositoryImpl @Inject constructor(
     }
 
     override suspend fun syncDriveIfDue(force: Boolean): Result<Int> = withContext(Dispatchers.IO) {
-        ensureDefaultDriveSeededInternal()
         if (!force) {
-            val autoEnabled = localLibrary.isAutoSyncEnabledSnapshot()
-            if (!autoEnabled) return@withContext Result.success(localLibrary.getDriveTracksSnapshot().size)
-            val elapsed = System.currentTimeMillis() - localLibrary.getLastSyncTimeMsSnapshot()
-            if (elapsed < autoSyncIntervalMs && localLibrary.getDriveTracksSnapshot().isNotEmpty()) {
-                return@withContext Result.success(localLibrary.getDriveTracksSnapshot().size)
+            val hasEntries = localLibrary.getDriveEntriesSnapshot().isNotEmpty()
+            val hasTracks = localLibrary.getDriveTracksSnapshot().isNotEmpty()
+            if (hasEntries || BuildConfig.GOOGLE_DRIVE_FOLDER_ID.isBlank()) {
+                val autoEnabled = localLibrary.isAutoSyncEnabledSnapshot()
+                if (!autoEnabled) return@withContext Result.success(localLibrary.getDriveTracksSnapshot().size)
+                val elapsed = System.currentTimeMillis() - localLibrary.getLastSyncTimeMsSnapshot()
+                if (elapsed < autoSyncIntervalMs && hasTracks) {
+                    return@withContext Result.success(localLibrary.getDriveTracksSnapshot().size)
+                }
             }
         }
         refreshGoogleDrive()
@@ -215,7 +221,7 @@ class MusicRepositoryImpl @Inject constructor(
         if (driveTracks.isNotEmpty()) {
             val byFolder = driveTracks.groupBy { it.album.ifBlank { "Google Drive" } }
             if (byFolder.size > 1) {
-                add(HomeSection("all_drive", "Tất cả nhạc Google Drive (${driveTracks.size} bài)", "Lossless FLAC, WAV, ALAC, MP3, M4A, OGG, OPUS", MusicSource.GOOGLE_DRIVE, SectionStyle.HORIZONTAL_CARDS, driveTracks))
+                add(HomeSection("all_drive", "Khám phá kho nhạc (${driveTracks.size} bài)", "Lossless FLAC, WAV, ALAC, MP3, M4A, OGG, OPUS", MusicSource.GOOGLE_DRIVE, SectionStyle.HORIZONTAL_CARDS, driveTracks.take(40)))
             }
             byFolder.forEach { (folderName, tracks) ->
                 add(HomeSection("folder_${folderName.hashCode()}", folderName, "${tracks.size} bài hát • Google Drive", MusicSource.GOOGLE_DRIVE, SectionStyle.HORIZONTAL_CARDS, tracks))
