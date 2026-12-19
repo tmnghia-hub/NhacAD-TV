@@ -33,7 +33,7 @@ class MusicRepositoryImpl @Inject constructor(
 
     private val syncMutex = Mutex()
     private val lyricsCache = ConcurrentHashMap<String, String>()
-    private val autoSyncIntervalMs = 5 * 60_000L
+    private val autoSyncIntervalMs = 30 * 60_000L
 
     override fun observeHomeSections(forceRefresh: Boolean): Flow<List<HomeSection>> {
         return combine(
@@ -47,10 +47,16 @@ class MusicRepositoryImpl @Inject constructor(
 
     override suspend fun getHomeSections(forceRefresh: Boolean): Result<List<HomeSection>> {
         if (forceRefresh) refreshGoogleDrive() else syncDriveIfDue(force = false)
-        return Result.success(buildHomeSections(localLibrary.getDriveTracksSnapshot(), emptyList(), emptyList()))
+        return Result.success(
+            buildHomeSections(
+                localLibrary.getDriveTracksSnapshot(),
+                localLibrary.getRecentTracksSnapshot(),
+                localLibrary.getFavoritesSnapshot()
+            )
+        )
     }
 
-    override suspend fun searchDrive(query: String, folderFilter: String?, formatFilter: String?): SearchResult = withContext(Dispatchers.IO) {
+    override suspend fun searchDrive(query: String, folderFilter: String?, formatFilter: String?): SearchResult = withContext(Dispatchers.Default) {
         val trimmed = query.trim()
         val all = localLibrary.getDriveTracksSnapshot()
         val filtered = all.filter { track ->
@@ -100,8 +106,11 @@ class MusicRepositoryImpl @Inject constructor(
             ?: return@withContext Result.failure(IllegalArgumentException("Link hoặc ID Google Drive không hợp lệ."))
 
         val apiKey = localLibrary.getDriveApiKeySnapshot()
+        val hadNoTracks = localLibrary.getDriveTracksSnapshot().isEmpty()
         val tracks = try {
-            googleDriveDataSource.fetchTracksForEntry(entry, apiKey)
+            googleDriveDataSource.fetchTracksForEntry(entry, apiKey) { batch ->
+                if (hadNoTracks) localLibrary.appendProgressiveDriveTracks(batch)
+            }
         } catch (ce: CancellationException) {
             throw ce
         } catch (t: Throwable) {
@@ -139,13 +148,18 @@ class MusicRepositoryImpl @Inject constructor(
 
                 val apiKey = localLibrary.getDriveApiKeySnapshot()
                 val oldTracks = localLibrary.getDriveTracksSnapshot()
+                val streamProgressive = oldTracks.isEmpty()
                 val updatedEntries = mutableListOf<DriveEntry>()
                 val allTracks = mutableListOf<Track>()
 
                 supervisorScope {
                     entries.map { entry ->
                         async {
-                            val fetched = runCatching { googleDriveDataSource.fetchTracksForEntry(entry, apiKey) }
+                            val fetched = runCatching {
+                                googleDriveDataSource.fetchTracksForEntry(entry, apiKey) { batch ->
+                                    if (streamProgressive) localLibrary.appendProgressiveDriveTracks(batch)
+                                }
+                            }
                             val resolvedTracks = fetched.getOrElse {
                                 if (entry.isFolder) oldTracks.filter { it.album == entry.title }
                                 else oldTracks.filter { it.sourceId == entry.driveId }
@@ -184,7 +198,11 @@ class MusicRepositoryImpl @Inject constructor(
             val entry = googleDriveDataSource.parseEntry(defaultFolder, "Kho Google Drive")
             if (entry != null) {
                 val apiKey = localLibrary.getDriveApiKeySnapshot()
-                val tracks = runCatching { googleDriveDataSource.fetchTracksForEntry(entry, apiKey) }.getOrDefault(emptyList())
+                val tracks = runCatching {
+                    googleDriveDataSource.fetchTracksForEntry(entry, apiKey) { batch ->
+                        localLibrary.appendProgressiveDriveTracks(batch)
+                    }
+                }.getOrDefault(emptyList())
                 localLibrary.upsertDriveEntry(entry, tracks)
             }
         }

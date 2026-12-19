@@ -5,8 +5,14 @@ import com.example.tvmusic.data.remote.api.GoogleDriveApi
 import com.example.tvmusic.domain.model.DriveEntry
 import com.example.tvmusic.domain.model.MusicSource
 import com.example.tvmusic.domain.model.Track
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import java.net.URLDecoder
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -25,6 +31,9 @@ class GoogleDriveDataSource @Inject constructor(
     private val fileRegex = Regex("""/file/d/([A-Za-z0-9_-]{10,})""")
     private val idParamRegex = Regex("""[?&]id=([A-Za-z0-9_-]{10,})""")
     private val rawIdRegex = Regex("""^[A-Za-z0-9_-]{18,}$""")
+
+    private val maxTracksPerEntry = 1500
+    private val scanSemaphore = Semaphore(6)
 
     private data class DriveNode(
         val id: String,
@@ -72,17 +81,29 @@ class GoogleDriveDataSource @Inject constructor(
         return null
     }
 
-    suspend fun fetchTracksForEntry(entry: DriveEntry, userApiKey: String): List<Track> {
+    suspend fun fetchTracksForEntry(
+        entry: DriveEntry,
+        userApiKey: String,
+        onBatchTracks: (suspend (List<Track>) -> Unit)? = null
+    ): List<Track> {
         val effectiveApiKey = userApiKey.trim().ifBlank { BuildConfig.GOOGLE_DRIVE_API_KEY.trim() }
+        val trackCounter = AtomicInteger(0)
         return if (entry.isFolder) {
             if (effectiveApiKey.isNotBlank()) {
-                val apiTracks = fetchFolderViaApi(entry.driveId, entry.title, effectiveApiKey, 0)
-                if (apiTracks.isNotEmpty()) apiTracks else fetchFolderViaPublicHtml(entry.driveId, entry.title, 0)
+                val apiTracks = fetchFolderViaApi(entry.driveId, entry.title, effectiveApiKey, 0, trackCounter, onBatchTracks)
+                if (apiTracks.isNotEmpty()) {
+                    apiTracks
+                } else {
+                    trackCounter.set(0)
+                    fetchFolderViaPublicHtml(entry.driveId, entry.title, 0, trackCounter, onBatchTracks)
+                }
             } else {
-                fetchFolderViaPublicHtml(entry.driveId, entry.title, 0)
+                fetchFolderViaPublicHtml(entry.driveId, entry.title, 0, trackCounter, onBatchTracks)
             }
         } else {
-            listOf(buildSingleFileTrack(entry.driveId, entry.title))
+            val single = listOf(buildSingleFileTrack(entry.driveId, entry.title))
+            onBatchTracks?.invoke(single)
+            single
         }
     }
 
@@ -98,18 +119,23 @@ class GoogleDriveDataSource @Inject constructor(
         folderId: String,
         folderTitle: String,
         apiKey: String,
-        depth: Int
+        depth: Int,
+        trackCounter: AtomicInteger,
+        onBatchTracks: (suspend (List<Track>) -> Unit)?
     ): List<Track> {
-        if (depth > 2) return emptyList()
+        if (depth > 2 || trackCounter.get() >= maxTracksPerEntry) return emptyList()
         val nodes = mutableListOf<DriveNode>()
         var pageToken: String? = null
 
         do {
-            val resp = api.listFiles(
-                query = "'$folderId' in parents and trashed = false",
-                apiKey = apiKey,
-                pageToken = pageToken
-            )
+            val resp = scanSemaphore.withPermit {
+                api.listFiles(
+                    query = "'$folderId' in parents and trashed = false",
+                    apiKey = apiKey,
+                    pageSize = 1000,
+                    pageToken = pageToken
+                )
+            }
             for (file in resp.files) {
                 nodes += DriveNode(
                     id = file.id,
@@ -119,26 +145,54 @@ class GoogleDriveDataSource @Inject constructor(
                 )
             }
             pageToken = resp.nextPageToken
-        } while (!pageToken.isNullOrBlank() && nodes.size < 300)
+        } while (!pageToken.isNullOrBlank() && nodes.size < maxTracksPerEntry)
 
-        val tracks = buildTracksFromFolderNodes(nodes, folderTitle).toMutableList()
-        if (depth < 2) {
-            for (sub in nodes.filter { it.isFolder }) {
-                tracks += fetchFolderViaApi(sub.id, sub.name.ifBlank { folderTitle }, apiKey, depth + 1)
-                if (tracks.size >= 300) break
-            }
+        val localTracks = buildTracksFromFolderNodes(nodes, folderTitle)
+        if (localTracks.isNotEmpty()) {
+            trackCounter.addAndGet(localTracks.size)
+            onBatchTracks?.invoke(localTracks)
         }
-        return tracks.distinctBy { it.id }
+
+        val subFolders = if (depth < 2 && trackCounter.get() < maxTracksPerEntry) {
+            nodes.filter { it.isFolder }
+        } else {
+            emptyList()
+        }
+
+        if (subFolders.isEmpty()) return localTracks.distinctBy { it.id }
+
+        val childTracks = supervisorScope {
+            subFolders.map { sub ->
+                async {
+                    runCatching {
+                        fetchFolderViaApi(
+                            folderId = sub.id,
+                            folderTitle = sub.name.ifBlank { folderTitle },
+                            apiKey = apiKey,
+                            depth = depth + 1,
+                            trackCounter = trackCounter,
+                            onBatchTracks = onBatchTracks
+                        )
+                    }.getOrDefault(emptyList())
+                }
+            }.awaitAll().flatten()
+        }
+
+        return (localTracks + childTracks).distinctBy { it.id }.take(maxTracksPerEntry)
     }
 
     private suspend fun fetchFolderViaPublicHtml(
         folderId: String,
         folderTitle: String,
-        depth: Int
+        depth: Int,
+        trackCounter: AtomicInteger,
+        onBatchTracks: (suspend (List<Track>) -> Unit)?
     ): List<Track> {
-        if (depth > 2) return emptyList()
+        if (depth > 2 || trackCounter.get() >= maxTracksPerEntry) return emptyList()
         val html = runCatching {
-            api.downloadBody("https://drive.google.com/embeddedfolderview?id=$folderId#list").string()
+            scanSemaphore.withPermit {
+                api.downloadBody("https://drive.google.com/embeddedfolderview?id=$folderId#list").string()
+            }
         }.getOrElse { return emptyList() }
 
         val entryPattern = Regex(
@@ -157,14 +211,37 @@ class GoogleDriveDataSource @Inject constructor(
             )
         }.toList()
 
-        val tracks = buildTracksFromFolderNodes(nodes, folderTitle).toMutableList()
-        if (depth < 2) {
-            for (sub in nodes.filter { it.isFolder }) {
-                tracks += fetchFolderViaPublicHtml(sub.id, sub.name.ifBlank { folderTitle }, depth + 1)
-                if (tracks.size >= 250) break
-            }
+        val localTracks = buildTracksFromFolderNodes(nodes, folderTitle)
+        if (localTracks.isNotEmpty()) {
+            trackCounter.addAndGet(localTracks.size)
+            onBatchTracks?.invoke(localTracks)
         }
-        return tracks.distinctBy { it.id }
+
+        val subFolders = if (depth < 2 && trackCounter.get() < maxTracksPerEntry) {
+            nodes.filter { it.isFolder }
+        } else {
+            emptyList()
+        }
+
+        if (subFolders.isEmpty()) return localTracks.distinctBy { it.id }
+
+        val childTracks = supervisorScope {
+            subFolders.map { sub ->
+                async {
+                    runCatching {
+                        fetchFolderViaPublicHtml(
+                            folderId = sub.id,
+                            folderTitle = sub.name.ifBlank { folderTitle },
+                            depth = depth + 1,
+                            trackCounter = trackCounter,
+                            onBatchTracks = onBatchTracks
+                        )
+                    }.getOrDefault(emptyList())
+                }
+            }.awaitAll().flatten()
+        }
+
+        return (localTracks + childTracks).distinctBy { it.id }.take(maxTracksPerEntry)
     }
 
     private fun buildTracksFromFolderNodes(
@@ -174,7 +251,7 @@ class GoogleDriveDataSource @Inject constructor(
         val files = nodes.filter { !it.isFolder }
         val imagesByBase = mutableMapOf<String, String>()
         var folderDefaultImageUrl: String? = null
-        val lyricsByBase = mutableMapOf<String, Pair<String, String>>() // base -> (ext, id)
+        val lyricsByBase = mutableMapOf<String, Pair<String, String>>()
 
         for (f in files) {
             val ext = f.name.substringAfterLast('.', "").lowercase()

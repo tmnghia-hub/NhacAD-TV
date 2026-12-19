@@ -13,8 +13,8 @@ interface GoogleDriveApi {
     suspend fun listFiles(
         @Query("q") query: String,
         @Query("key") apiKey: String,
-        @Query("fields") fields: String = "nextPageToken,files(id,name,mimeType,size,thumbnailLink)",
-        @Query("pageSize") pageSize: Int = 100,
+        @Query("fields") fields: String = "nextPageToken,files(id,name,mimeType,size)",
+        @Query("pageSize") pageSize: Int = 1000,
         @Query("pageToken") pageToken: String? = null,
         @Query("orderBy") orderBy: String = "folder,name"
     ): GoogleDriveFileListResponse

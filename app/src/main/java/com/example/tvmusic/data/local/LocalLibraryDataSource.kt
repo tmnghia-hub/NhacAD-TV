@@ -10,9 +10,18 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import com.example.tvmusic.domain.model.DriveEntry
 import com.example.tvmusic.domain.model.MusicSource
 import com.example.tvmusic.domain.model.Track
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -68,108 +77,225 @@ class LocalLibraryDataSource @Inject constructor(
     private val maxRecentCount = 60
     private val maxSearchHistoryCount = 10
 
-    fun observeFavorites(): Flow<List<Track>> = dataStore.data.map { decodeTracks(it[favoritesKey]) }
-    fun observeFavoriteIds(): Flow<Set<String>> = observeFavorites().map { tracks -> tracks.map { it.id }.toSet() }
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val loadMutex = Mutex()
+    private val writeMutex = Mutex()
+    @Volatile
+    private var isLoaded = false
+
+    private val favoritesFlow = MutableStateFlow<List<Track>>(emptyList())
+    private val recentFlow = MutableStateFlow<List<Track>>(emptyList())
+    private val searchHistoryFlow = MutableStateFlow<List<String>>(emptyList())
+    private val driveEntriesFlow = MutableStateFlow<List<DriveEntry>>(emptyList())
+    private val driveTracksFlow = MutableStateFlow<List<Track>>(emptyList())
+    private val driveApiKeyFlow = MutableStateFlow("")
+    private val autoSyncFlow = MutableStateFlow(true)
+    private val lastSyncMsFlow = MutableStateFlow(0L)
+
+    init {
+        ioScope.launch { ensureLoaded() }
+    }
+
+    private suspend fun ensureLoaded() {
+        if (isLoaded) return
+        loadMutex.withLock {
+            if (isLoaded) return
+            val prefs = withContext(Dispatchers.IO) { dataStore.data.first() }
+            withContext(Dispatchers.Default) {
+                favoritesFlow.value = decodeTracks(prefs[favoritesKey])
+                recentFlow.value = decodeTracks(prefs[recentKey])
+                searchHistoryFlow.value = decodeStringList(prefs[searchHistoryKey])
+                driveEntriesFlow.value = decodeDriveEntries(prefs[driveEntriesKey])
+                driveTracksFlow.value = decodeTracks(prefs[driveTracksKey])
+                driveApiKeyFlow.value = prefs[driveApiKeyPref].orEmpty()
+                autoSyncFlow.value = prefs[autoSyncPref] ?: true
+                lastSyncMsFlow.value = prefs[lastSyncMsPref] ?: 0L
+            }
+            isLoaded = true
+        }
+    }
+
+    fun observeFavorites(): Flow<List<Track>> = favoritesFlow.asStateFlow()
+    fun observeFavoriteIds(): Flow<Set<String>> = favoritesFlow.map { tracks -> tracks.map { it.id }.toSet() }
 
     suspend fun toggleFavorite(track: Track) {
-        dataStore.edit { prefs ->
-            val current = decodeTracks(prefs[favoritesKey]).toMutableList()
+        ensureLoaded()
+        writeMutex.withLock {
+            val current = favoritesFlow.value.toMutableList()
             val idx = current.indexOfFirst { it.id == track.id }
             if (idx >= 0) current.removeAt(idx) else current.add(0, track)
-            prefs[favoritesKey] = encodeTracks(current)
+            favoritesFlow.value = current
+            val encoded = withContext(Dispatchers.Default) { encodeTracks(current) }
+            withContext(Dispatchers.IO) { dataStore.edit { it[favoritesKey] = encoded } }
         }
     }
 
-    fun observeRecentTracks(): Flow<List<Track>> = dataStore.data.map { decodeTracks(it[recentKey]) }
+    fun observeRecentTracks(): Flow<List<Track>> = recentFlow.asStateFlow()
 
     suspend fun recordPlayHistory(track: Track) {
-        dataStore.edit { prefs ->
-            val current = decodeTracks(prefs[recentKey]).toMutableList()
+        ensureLoaded()
+        writeMutex.withLock {
+            val current = recentFlow.value.toMutableList()
             current.removeAll { it.id == track.id }
             current.add(0, track)
-            prefs[recentKey] = encodeTracks(current.take(maxRecentCount))
+            val trimmed = current.take(maxRecentCount)
+            recentFlow.value = trimmed
+            val encoded = withContext(Dispatchers.Default) { encodeTracks(trimmed) }
+            withContext(Dispatchers.IO) { dataStore.edit { it[recentKey] = encoded } }
         }
     }
 
-    fun observeSearchHistory(): Flow<List<String>> = dataStore.data.map { decodeStringList(it[searchHistoryKey]) }
+    fun observeSearchHistory(): Flow<List<String>> = searchHistoryFlow.asStateFlow()
 
     suspend fun recordSearchHistory(query: String) {
         val trimmed = query.trim()
         if (trimmed.length < 2) return
-        dataStore.edit { prefs ->
-            val current = decodeStringList(prefs[searchHistoryKey]).toMutableList()
+        ensureLoaded()
+        writeMutex.withLock {
+            val current = searchHistoryFlow.value.toMutableList()
             current.removeAll { it.equals(trimmed, ignoreCase = true) }
             current.add(0, trimmed)
-            prefs[searchHistoryKey] = json.encodeToString(current.take(maxSearchHistoryCount))
+            val updated = current.take(maxSearchHistoryCount)
+            searchHistoryFlow.value = updated
+            val encoded = json.encodeToString(updated)
+            withContext(Dispatchers.IO) { dataStore.edit { it[searchHistoryKey] = encoded } }
         }
     }
 
     suspend fun removeSearchHistory(query: String) {
-        dataStore.edit { prefs ->
-            val current = decodeStringList(prefs[searchHistoryKey]).toMutableList()
+        ensureLoaded()
+        writeMutex.withLock {
+            val current = searchHistoryFlow.value.toMutableList()
             current.removeAll { it.equals(query, ignoreCase = true) }
-            prefs[searchHistoryKey] = json.encodeToString(current)
+            searchHistoryFlow.value = current
+            val encoded = json.encodeToString(current)
+            withContext(Dispatchers.IO) { dataStore.edit { it[searchHistoryKey] = encoded } }
         }
     }
 
     suspend fun clearSearchHistory() {
-        dataStore.edit { prefs -> prefs.remove(searchHistoryKey) }
+        ensureLoaded()
+        writeMutex.withLock {
+            searchHistoryFlow.value = emptyList()
+            withContext(Dispatchers.IO) { dataStore.edit { it.remove(searchHistoryKey) } }
+        }
     }
 
-    fun observeDriveEntries(): Flow<List<DriveEntry>> = dataStore.data.map { decodeDriveEntries(it[driveEntriesKey]) }
-    fun observeDriveTracks(): Flow<List<Track>> = dataStore.data.map { decodeTracks(it[driveTracksKey]) }
-    fun observeDriveApiKey(): Flow<String> = dataStore.data.map { it[driveApiKeyPref].orEmpty() }
-    fun observeAutoSyncEnabled(): Flow<Boolean> = dataStore.data.map { it[autoSyncPref] ?: true }
-    fun observeLastSyncTimeMs(): Flow<Long> = dataStore.data.map { it[lastSyncMsPref] ?: 0L }
+    fun observeDriveEntries(): Flow<List<DriveEntry>> = driveEntriesFlow.asStateFlow()
+    fun observeDriveTracks(): Flow<List<Track>> = driveTracksFlow.asStateFlow()
+    fun observeDriveApiKey(): Flow<String> = driveApiKeyFlow.asStateFlow()
+    fun observeAutoSyncEnabled(): Flow<Boolean> = autoSyncFlow.asStateFlow()
+    fun observeLastSyncTimeMs(): Flow<Long> = lastSyncMsFlow.asStateFlow()
 
-    suspend fun getDriveEntriesSnapshot(): List<DriveEntry> = decodeDriveEntries(dataStore.data.first()[driveEntriesKey])
-    suspend fun getDriveTracksSnapshot(): List<Track> = decodeTracks(dataStore.data.first()[driveTracksKey])
-    suspend fun getDriveApiKeySnapshot(): String = dataStore.data.first()[driveApiKeyPref].orEmpty()
-    suspend fun isAutoSyncEnabledSnapshot(): Boolean = dataStore.data.first()[autoSyncPref] ?: true
-    suspend fun getLastSyncTimeMsSnapshot(): Long = dataStore.data.first()[lastSyncMsPref] ?: 0L
+    suspend fun getDriveEntriesSnapshot(): List<DriveEntry> { ensureLoaded(); return driveEntriesFlow.value }
+    suspend fun getDriveTracksSnapshot(): List<Track> { ensureLoaded(); return driveTracksFlow.value }
+    suspend fun getRecentTracksSnapshot(): List<Track> { ensureLoaded(); return recentFlow.value }
+    suspend fun getFavoritesSnapshot(): List<Track> { ensureLoaded(); return favoritesFlow.value }
+    suspend fun getDriveApiKeySnapshot(): String { ensureLoaded(); return driveApiKeyFlow.value }
+    suspend fun isAutoSyncEnabledSnapshot(): Boolean { ensureLoaded(); return autoSyncFlow.value }
+    suspend fun getLastSyncTimeMsSnapshot(): Long { ensureLoaded(); return lastSyncMsFlow.value }
 
-    suspend fun saveDriveApiKey(apiKey: String) { dataStore.edit { it[driveApiKeyPref] = apiKey.trim() } }
-    suspend fun setAutoSyncEnabled(enabled: Boolean) { dataStore.edit { it[autoSyncPref] = enabled } }
+    suspend fun saveDriveApiKey(apiKey: String) {
+        ensureLoaded()
+        val trimmed = apiKey.trim()
+        writeMutex.withLock {
+            driveApiKeyFlow.value = trimmed
+            withContext(Dispatchers.IO) { dataStore.edit { it[driveApiKeyPref] = trimmed } }
+        }
+    }
+
+    suspend fun setAutoSyncEnabled(enabled: Boolean) {
+        ensureLoaded()
+        writeMutex.withLock {
+            autoSyncFlow.value = enabled
+            withContext(Dispatchers.IO) { dataStore.edit { it[autoSyncPref] = enabled } }
+        }
+    }
+
+    suspend fun appendProgressiveDriveTracks(tracks: List<Track>) {
+        if (tracks.isEmpty()) return
+        ensureLoaded()
+        writeMutex.withLock {
+            val current = driveTracksFlow.value
+            val existingIds = current.mapTo(HashSet(current.size)) { it.id }
+            val added = tracks.filter { it.id !in existingIds }
+            if (added.isNotEmpty()) {
+                driveTracksFlow.value = current + added
+            }
+        }
+    }
 
     suspend fun upsertDriveEntry(entry: DriveEntry, tracksForEntry: List<Track>) {
-        dataStore.edit { prefs ->
-            val entries = decodeDriveEntries(prefs[driveEntriesKey]).toMutableList()
+        ensureLoaded()
+        writeMutex.withLock {
+            val entries = driveEntriesFlow.value.toMutableList()
             entries.removeAll { it.driveId == entry.driveId || it.id == entry.id }
             entries.add(0, entry.copy(trackCount = tracksForEntry.size))
-            prefs[driveEntriesKey] = json.encodeToString(entries.map {
-                StoredDriveEntryDto(it.id, it.driveId, it.title, it.isFolder, it.originalUrl, it.trackCount)
-            })
-            val existingTracks = decodeTracks(prefs[driveTracksKey]).toMutableList()
-            val newIds = tracksForEntry.map { it.id }.toSet()
+
+            val existingTracks = driveTracksFlow.value.toMutableList()
+            val newIds = tracksForEntry.mapTo(HashSet(tracksForEntry.size)) { it.id }
             existingTracks.removeAll { it.id in newIds }
             existingTracks.addAll(0, tracksForEntry)
-            prefs[driveTracksKey] = encodeTracks(existingTracks)
-            prefs[lastSyncMsPref] = System.currentTimeMillis()
+
+            val now = System.currentTimeMillis()
+            driveEntriesFlow.value = entries
+            driveTracksFlow.value = existingTracks
+            lastSyncMsFlow.value = now
+
+            val (encodedEntries, encodedTracks) = withContext(Dispatchers.Default) {
+                encodeDriveEntries(entries) to encodeTracks(existingTracks)
+            }
+            withContext(Dispatchers.IO) {
+                dataStore.edit { prefs ->
+                    prefs[driveEntriesKey] = encodedEntries
+                    prefs[driveTracksKey] = encodedTracks
+                    prefs[lastSyncMsPref] = now
+                }
+            }
         }
     }
 
     suspend fun replaceAllDriveTracks(entries: List<DriveEntry>, allTracks: List<Track>, syncTimeMs: Long) {
-        dataStore.edit { prefs ->
-            prefs[driveEntriesKey] = json.encodeToString(entries.map {
-                StoredDriveEntryDto(it.id, it.driveId, it.title, it.isFolder, it.originalUrl, it.trackCount)
-            })
-            prefs[driveTracksKey] = encodeTracks(allTracks)
-            prefs[lastSyncMsPref] = syncTimeMs
+        ensureLoaded()
+        writeMutex.withLock {
+            driveEntriesFlow.value = entries
+            driveTracksFlow.value = allTracks
+            lastSyncMsFlow.value = syncTimeMs
+
+            val (encodedEntries, encodedTracks) = withContext(Dispatchers.Default) {
+                encodeDriveEntries(entries) to encodeTracks(allTracks)
+            }
+            withContext(Dispatchers.IO) {
+                dataStore.edit { prefs ->
+                    prefs[driveEntriesKey] = encodedEntries
+                    prefs[driveTracksKey] = encodedTracks
+                    prefs[lastSyncMsPref] = syncTimeMs
+                }
+            }
         }
     }
 
     suspend fun removeDriveEntry(entryId: String) {
-        dataStore.edit { prefs ->
-            val entries = decodeDriveEntries(prefs[driveEntriesKey]).toMutableList()
+        ensureLoaded()
+        writeMutex.withLock {
+            val entries = driveEntriesFlow.value.toMutableList()
             val removed = entries.firstOrNull { it.id == entryId }
             entries.removeAll { it.id == entryId }
-            prefs[driveEntriesKey] = json.encodeToString(entries.map {
-                StoredDriveEntryDto(it.id, it.driveId, it.title, it.isFolder, it.originalUrl, it.trackCount)
-            })
-            if (removed != null && !removed.isFolder) {
-                val tracks = decodeTracks(prefs[driveTracksKey]).toMutableList()
-                tracks.removeAll { it.sourceId == removed.driveId }
-                prefs[driveTracksKey] = encodeTracks(tracks)
+            driveEntriesFlow.value = entries
+
+            val updatedTracks = if (removed != null && !removed.isFolder) {
+                driveTracksFlow.value.filterNot { it.sourceId == removed.driveId }.also {
+                    driveTracksFlow.value = it
+                }
+            } else null
+
+            val encodedEntries = withContext(Dispatchers.Default) { encodeDriveEntries(entries) }
+            val encodedTracks = updatedTracks?.let { withContext(Dispatchers.Default) { encodeTracks(it) } }
+            withContext(Dispatchers.IO) {
+                dataStore.edit { prefs ->
+                    prefs[driveEntriesKey] = encodedEntries
+                    if (encodedTracks != null) prefs[driveTracksKey] = encodedTracks
+                }
             }
         }
     }
@@ -187,6 +313,10 @@ class LocalLibraryDataSource @Inject constructor(
             }
         }.getOrDefault(emptyList())
     }
+
+    private fun encodeDriveEntries(entries: List<DriveEntry>): String = json.encodeToString(entries.map {
+        StoredDriveEntryDto(it.id, it.driveId, it.title, it.isFolder, it.originalUrl, it.trackCount)
+    })
 
     private fun decodeTracks(raw: String?): List<Track> {
         if (raw.isNullOrBlank()) return emptyList()
