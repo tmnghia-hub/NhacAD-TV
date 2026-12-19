@@ -101,23 +101,23 @@ fun HomeScreen(
                 if (uiState.selectedSectionId == null && quickPicks.isNotEmpty()) {
                     item(key = "home_quick_grid", contentType = "quick_grid") {
                         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = TvOverscan.Horizontal), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            quickPicks.chunked(3).forEach { rowTracks ->
+                            quickPicks.chunked(3).forEachIndexed { rowIdx, rowTracks ->
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    rowTracks.forEach { track ->
+                                    rowTracks.forEachIndexed { colIdx, track ->
                                         val isPlaying = track.id == playbackState.currentTrack?.id
                                         Surface(
                                             onClick = { onTrackClick(track, quickPicks) },
-                                            modifier = Modifier.weight(1f).height(64.dp),
+                                            modifier = Modifier.weight(1f).height(56.dp).then(if (rowIdx == 0 && colIdx == 0) Modifier.focusRequester(firstContentFocusRequester) else Modifier),
                                             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(8.dp)),
                                             colors = ClickableSurfaceDefaults.colors(
                                                 containerColor = if (isPlaying) Color(0xFF213829) else TvColors.SurfaceVariant,
                                                 contentColor = TvColors.TextPrimary, focusedContainerColor = Color(0xFF363636), focusedContentColor = TvColors.FocusWhite
                                             ),
-                                            scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
+                                            scale = ClickableSurfaceDefaults.scale(focusedScale = 1.01f),
                                             border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(2.dp, TvColors.FocusWhite), shape = RoundedCornerShape(8.dp)))
                                         ) {
                                             Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                                                TvArtworkImage(track.artworkUrl, track.title, false, Modifier.size(64.dp), 0.dp, 140, embeddedArtwork = if (isPlaying) playbackState.embeddedArtwork else null)
+                                                TvArtworkImage(track.artworkUrl, track.title, false, Modifier.size(56.dp), 0.dp, 120, embeddedArtwork = if (isPlaying) playbackState.embeddedArtwork else null)
                                                 Text(track.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = if (isPlaying) TvColors.Primary else TvColors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
                                                 if (isPlaying) Icon(Icons.Rounded.GraphicEq, null, tint = TvColors.Primary, modifier = Modifier.padding(end = 12.dp).size(18.dp))
                                             }
@@ -148,12 +148,12 @@ fun HomeScreen(
                                     val cover = folderSec.tracks.firstOrNull { !it.artworkUrl.isNullOrBlank() }?.artworkUrl
                                     val shape = RoundedCornerShape(10.dp)
                                     Card(
-                                        onClick = { onOpenFolder(folderSec.title) }, modifier = Modifier.width(188.dp), shape = CardDefaults.shape(shape),
+                                        onClick = { onOpenFolder(folderSec.title) }, modifier = Modifier.width(164.dp), shape = CardDefaults.shape(shape),
                                         colors = CardDefaults.colors(containerColor = TvColors.Surface, contentColor = TvColors.TextPrimary, focusedContainerColor = TvColors.SurfaceVariant, focusedContentColor = TvColors.FocusWhite),
-                                        scale = CardDefaults.scale(focusedScale = 1.05f), border = CardDefaults.border(focusedBorder = Border(BorderStroke(2.5.dp, TvColors.FocusWhite), shape = shape))
+                                        scale = CardDefaults.scale(focusedScale = 1.02f), border = CardDefaults.border(focusedBorder = Border(BorderStroke(2.5.dp, TvColors.FocusWhite), shape = shape))
                                     ) {
                                         Column(modifier = Modifier.padding(10.dp)) {
-                                            TvArtworkImage(cover, folderSec.title, false, Modifier.fillMaxWidth().aspectRatio(1f), 8.dp, 300, bottomRightLabel = "${folderSec.tracks.size} BÀI")
+                                            TvArtworkImage(cover, folderSec.title, false, Modifier.fillMaxWidth().aspectRatio(1f), 8.dp, 220, bottomRightLabel = "${folderSec.tracks.size} BÀI")
                                             Spacer(Modifier.height(10.dp))
                                             Text(folderSec.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = TvColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             Text("Album • ${folderSec.tracks.size} bài", style = MaterialTheme.typography.bodyMedium, color = TvColors.TextSecondary, maxLines = 1)
@@ -166,7 +166,7 @@ fun HomeScreen(
                 }
 
                 itemsIndexed(items = uiState.visibleSections, key = { _, section -> section.id }, contentType = { _, _ -> "section_row" }) { index, section ->
-                    SectionRow(section, playbackState.currentTrack?.id, onTrackClick, firstItemFocusRequester = if (index == 0) firstContentFocusRequester else null)
+                    SectionRow(section, playbackState.currentTrack?.id, onTrackClick, firstItemFocusRequester = if (index == 0 && quickPicks.isEmpty()) firstContentFocusRequester else null)
                 }
             }
         }
@@ -232,23 +232,23 @@ private fun HomeHeader(
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = TvOverscan.Horizontal), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.weight(1f)) {
-                Text(greeting, style = MaterialTheme.typography.headlineLarge, color = TvColors.TextPrimary)
+                Text(greeting, style = MaterialTheme.typography.headlineMedium, color = TvColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Box(modifier = Modifier.clip(RoundedCornerShape(50)).background(TvColors.SurfaceVariant).padding(horizontal = 12.dp, vertical = 5.dp)) {
-                    Text(if (uiState.isSyncing) "● Đang đồng bộ..." else "● Google Drive", style = MaterialTheme.typography.labelLarge, color = TvColors.Primary)
+                    Text(if (uiState.isSyncing) "● Sync..." else "● Drive", style = MaterialTheme.typography.labelMedium, color = TvColors.Primary, maxLines = 1)
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(onClick = onToggleAutoSync, colors = ButtonDefaults.colors(containerColor = TvColors.Surface, contentColor = if (uiState.autoSyncEnabled) TvColors.Primary else TvColors.TextSecondary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) {
                     Icon(Icons.Rounded.Sync, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-                    Text(if (uiState.autoSyncEnabled) "Tự đồng bộ: Bật" else "Tự đồng bộ: Tắt", style = MaterialTheme.typography.labelLarge)
+                    Text(if (uiState.autoSyncEnabled) "Sync: Bật" else "Sync: Tắt", style = MaterialTheme.typography.labelMedium, maxLines = 1)
                 }
                 Button(onClick = onOpenGoogleDrive, colors = ButtonDefaults.colors(containerColor = TvColors.Surface, contentColor = TvColors.TextPrimary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) {
-                    Icon(Icons.Rounded.AddToDrive, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Quản lý Drive", style = MaterialTheme.typography.labelLarge)
+                    Icon(Icons.Rounded.AddToDrive, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Drive", style = MaterialTheme.typography.labelMedium, maxLines = 1)
                 }
                 playbackState.currentTrack?.let { current ->
                     Button(onClick = onOpenNowPlaying, colors = ButtonDefaults.colors(containerColor = TvColors.PrimaryContainer, contentColor = TvColors.Primary, focusedContainerColor = TvColors.Primary, focusedContentColor = TvColors.OnPrimary)) {
                         Icon(Icons.Rounded.GraphicEq, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-                        Text(current.title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(120.dp))
+                        Text(current.title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(96.dp))
                     }
                 }
                 IconButton(onClick = onSyncNow, colors = IconButtonDefaults.colors(containerColor = TvColors.Surface, contentColor = TvColors.TextPrimary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) { Icon(Icons.Rounded.Refresh, "Đồng bộ ngay") }
@@ -272,11 +272,11 @@ private fun HeroSpotlightCard(track: Track, isPlayingNow: Boolean, embeddedArtwo
         modifier = Modifier.fillMaxWidth().padding(horizontal = TvOverscan.Horizontal).clip(shape).background(Brush.horizontalGradient(listOf(Color(0xFF213C2E), TvColors.Surface))).padding(20.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(22.dp)
     ) {
-        TvArtworkImage(track.artworkUrl, track.title, false, Modifier.size(138.dp), 10.dp, 320, source = track.source, bottomRightLabel = track.formatLabel, embeddedArtwork = embeddedArtwork)
+        TvArtworkImage(track.artworkUrl, track.title, false, Modifier.size(116.dp), 10.dp, 240, source = track.source, bottomRightLabel = track.formatLabel, embeddedArtwork = embeddedArtwork)
         Column(modifier = Modifier.weight(1f)) {
             Text("TIẾP TỤC NGHE • ${track.album.ifBlank { "GOOGLE DRIVE" }.uppercase()}", style = MaterialTheme.typography.labelLarge, color = TvColors.Primary)
             Spacer(modifier = Modifier.height(6.dp))
-            Text(track.title, style = MaterialTheme.typography.headlineLarge, color = TvColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(track.title, style = MaterialTheme.typography.headlineMedium, color = TvColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(modifier = Modifier.height(4.dp))
             Text(track.artist, style = MaterialTheme.typography.bodyLarge, color = TvColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(modifier = Modifier.height(14.dp))

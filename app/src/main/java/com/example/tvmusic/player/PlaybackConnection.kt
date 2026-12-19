@@ -27,8 +27,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -44,6 +48,11 @@ class PlaybackConnection @Inject constructor(
 
     private val _playbackState = MutableStateFlow(PlaybackState())
     val playbackState: StateFlow<PlaybackState> = _playbackState.asStateFlow()
+
+    val nowPlayingMeta: StateFlow<PlaybackState> = _playbackState
+        .map { it.copy(currentPositionMs = 0L, durationMs = 0L) }
+        .distinctUntilChanged()
+        .stateIn(scope, SharingStarted.Eagerly, PlaybackState())
 
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controllerDeferred = CompletableDeferred<MediaController>()

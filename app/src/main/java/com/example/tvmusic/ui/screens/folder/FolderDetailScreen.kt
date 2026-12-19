@@ -55,13 +55,13 @@ fun FolderDetailScreen(
         if (uiState.tracks.isEmpty()) {
             TvEmptyState("Album \"${uiState.folderName}\" chưa có bài hát", "Hãy kiểm tra lại quyền chia sẻ công khai trên Google Drive hoặc quay lại chọn thư mục khác.")
         } else {
-            Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(36.dp)) {
-                Column(modifier = Modifier.weight(0.35f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
-                    TvArtworkImage(uiState.coverUrl, uiState.folderName, false, Modifier.size(236.dp), 12.dp, 440)
+            Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                Column(modifier = Modifier.weight(0.36f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
+                    TvArtworkImage(uiState.coverUrl, uiState.folderName, false, Modifier.size(192.dp), 12.dp, 320)
                     Spacer(modifier = Modifier.height(18.dp))
                     Text("ALBUM • GOOGLE DRIVE", style = MaterialTheme.typography.labelLarge, color = TvColors.Primary)
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text(uiState.folderName, style = MaterialTheme.typography.headlineLarge, color = TvColors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(uiState.folderName, style = MaterialTheme.typography.headlineMedium, color = TvColors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Spacer(modifier = Modifier.height(6.dp))
                     val meta = buildList {
                         add("${uiState.tracks.size} bài hát")
@@ -79,7 +79,7 @@ fun FolderDetailScreen(
                         IconButton(onClick = onSyncFolder, enabled = !uiState.isSyncing, colors = IconButtonDefaults.colors(containerColor = TvColors.Surface, contentColor = TvColors.TextSecondary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) { Icon(Icons.Rounded.Refresh, "Quét lại thư mục") }
                     }
                 }
-                LazyColumn(modifier = Modifier.weight(0.65f).fillMaxHeight(), contentPadding = PaddingValues(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                LazyColumn(modifier = Modifier.weight(0.64f).fillMaxHeight(), contentPadding = PaddingValues(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     itemsIndexed(items = uiState.tracks, key = { _, track -> track.id }, contentType = { _, _ -> "folder_track_item" }) { index, track ->
                         TvTrackListItem(track, { onTrackClick(track) }, indexLabel = (index + 1).toString().padStart(2, '0'), isPlayingNow = track.id == playbackState.currentTrack?.id, isFavorite = track.id in favoriteIds, onToggleFavorite = { onToggleFavorite(track) })
                     }

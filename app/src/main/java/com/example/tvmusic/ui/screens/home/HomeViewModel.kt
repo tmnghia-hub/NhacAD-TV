@@ -64,7 +64,7 @@ class HomeViewModel @Inject constructor(
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
-    val playbackState: StateFlow<PlaybackState> = playbackConnection.playbackState
+    val playbackState: StateFlow<PlaybackState> = playbackConnection.nowPlayingMeta
     val updateState: StateFlow<UpdateUiState> = appUpdater.updateState
 
     init {

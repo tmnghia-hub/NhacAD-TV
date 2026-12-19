@@ -94,7 +94,7 @@ class LibraryViewModel @Inject constructor(
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState())
 
-    val playbackState: StateFlow<PlaybackState> = playbackConnection.playbackState
+    val playbackState: StateFlow<PlaybackState> = playbackConnection.nowPlayingMeta
 
     fun selectTab(tab: LibraryTab) { selectedTab.value = tab }
 

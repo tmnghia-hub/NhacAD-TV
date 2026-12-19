@@ -61,7 +61,7 @@ fun TvTrackListItem(
                 focusedContainerColor = TvColors.SurfaceVariant,
                 focusedContentColor = TvColors.FocusWhite
             ),
-            scale = ClickableSurfaceDefaults.scale(focusedScale = 1.015f),
+            scale = ClickableSurfaceDefaults.scale(focusedScale = 1.0f),
             border = ClickableSurfaceDefaults.border(
                 border = if (isPlayingNow) Border(BorderStroke(1.dp, TvColors.Primary.copy(alpha = 0.6f)), shape = shape) else Border.None,
                 focusedBorder = Border(border = BorderStroke(2.dp, TvColors.FocusWhite), shape = shape)
@@ -75,7 +75,7 @@ fun TvTrackListItem(
                     Text(text = indexLabel, style = MaterialTheme.typography.labelLarge, color = TvColors.TextSecondary, modifier = Modifier.width(28.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                 }
-                TvArtworkImage(track.artworkUrl, track.title, false, Modifier.size(48.dp), 6.dp, 140, false, track.source, bottomRightLabel = null)
+                TvArtworkImage(track.artworkUrl, track.title, false, Modifier.size(44.dp), 6.dp, 120, false, track.source, bottomRightLabel = null)
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = track.title, style = MaterialTheme.typography.titleMedium, color = if (isPlayingNow) TvColors.Primary else TvColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -75,7 +75,7 @@ class FolderDetailViewModel @Inject constructor(
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FolderDetailUiState(folderName = folderName))
 
-    val playbackState: StateFlow<PlaybackState> = playbackConnection.playbackState
+    val playbackState: StateFlow<PlaybackState> = playbackConnection.nowPlayingMeta
 
     val favoriteIds: StateFlow<Set<String>> = musicRepository.observeFavoriteIds()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())

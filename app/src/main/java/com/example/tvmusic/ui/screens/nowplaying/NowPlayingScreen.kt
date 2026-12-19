@@ -95,11 +95,11 @@ fun NowPlayingScreen(
             TvEmptyState("Chưa có bài hát nào đang phát", "Hãy chọn bài từ Trang chủ, Thư mục Google Drive hoặc Tìm kiếm.")
         } else {
             Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-                Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(0.45f), horizontalAlignment = Alignment.Start) {
-                        TvArtworkImage(currentTrack.artworkUrl, currentTrack.title, false, Modifier.size(240.dp), 14.dp, 480, source = currentTrack.source, embeddedArtwork = playbackState.embeddedArtwork)
+                Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(0.44f), horizontalAlignment = Alignment.Start) {
+                        TvArtworkImage(currentTrack.artworkUrl, currentTrack.title, false, Modifier.size(192.dp), 12.dp, 360, source = currentTrack.source, embeddedArtwork = playbackState.embeddedArtwork)
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text(currentTrack.title, style = MaterialTheme.typography.headlineLarge, color = TvColors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(currentTrack.title, style = MaterialTheme.typography.headlineMedium, color = TvColors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(currentTrack.artist, style = MaterialTheme.typography.titleMedium, color = TvColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(modifier = Modifier.height(10.dp))
@@ -113,7 +113,7 @@ fun NowPlayingScreen(
                         }
                     }
 
-                    RightLyricsAndQueuePanel(showLyrics, resolvedLyrics, playbackState, { showLyrics = it }, onPlayQueueIndex, Modifier.weight(0.55f).fillMaxHeight())
+                    RightLyricsAndQueuePanel(showLyrics, resolvedLyrics, playbackState, { showLyrics = it }, onPlayQueueIndex, Modifier.weight(0.56f).fillMaxHeight())
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -183,11 +183,11 @@ private fun TransportControlsRow(
     onSeekForward10s: () -> Unit, onSeekBackward10s: () -> Unit, onToggleShuffle: () -> Unit,
     onCycleRepeat: () -> Unit, onToggleFavorite: () -> Unit
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         IconButton(onClick = onToggleShuffle, colors = IconButtonDefaults.colors(containerColor = TvColors.Surface, contentColor = if (playbackState.shuffleEnabled) TvColors.Primary else TvColors.TextSecondary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) { Icon(Icons.Rounded.Shuffle, "Trộn bài") }
         IconButton(onClick = onSeekPrevious, colors = IconButtonDefaults.colors(containerColor = TvColors.Surface, contentColor = TvColors.TextPrimary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) { Icon(Icons.Rounded.SkipPrevious, "Bài trước") }
         IconButton(onClick = onSeekBackward10s, colors = IconButtonDefaults.colors(containerColor = TvColors.Surface, contentColor = TvColors.TextPrimary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) { Icon(Icons.Rounded.Replay10, "Tua lùi 10s") }
-        IconButton(onClick = onTogglePlayPause, modifier = Modifier.size(56.dp).focusRequester(playPauseFocusRequester), colors = IconButtonDefaults.colors(containerColor = TvColors.FocusWhite, contentColor = TvColors.FocusContentDark, focusedContainerColor = TvColors.Primary, focusedContentColor = TvColors.OnPrimary)) {
+        IconButton(onClick = onTogglePlayPause, modifier = Modifier.size(50.dp).focusRequester(playPauseFocusRequester), colors = IconButtonDefaults.colors(containerColor = TvColors.FocusWhite, contentColor = TvColors.FocusContentDark, focusedContainerColor = TvColors.Primary, focusedContentColor = TvColors.OnPrimary)) {
             Icon(if (playbackState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (playbackState.isPlaying) "Tạm dừng" else "Phát", modifier = Modifier.size(30.dp))
         }
         IconButton(onClick = onSeekForward10s, colors = IconButtonDefaults.colors(containerColor = TvColors.Surface, contentColor = TvColors.TextPrimary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) { Icon(Icons.Rounded.Forward10, "Tua tới 10s") }
@@ -222,7 +222,7 @@ private fun UtilityControlsRow(playbackSpeed: Float, isMuted: Boolean, sleepTime
 @Composable
 private fun UpNextMiniCard(track: Track, onClick: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
-    Surface(onClick = onClick, modifier = Modifier.width(270.dp), shape = ClickableSurfaceDefaults.shape(shape), colors = ClickableSurfaceDefaults.colors(containerColor = TvColors.Surface, contentColor = TvColors.TextPrimary, focusedContainerColor = TvColors.SurfaceVariant, focusedContentColor = TvColors.FocusWhite), scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f), border = ClickableSurfaceDefaults.border(border = Border(BorderStroke(1.dp, TvColors.BorderMuted), shape = shape), focusedBorder = Border(BorderStroke(2.dp, TvColors.FocusWhite), shape = shape))) {
+    Surface(onClick = onClick, modifier = Modifier.width(220.dp), shape = ClickableSurfaceDefaults.shape(shape), colors = ClickableSurfaceDefaults.colors(containerColor = TvColors.Surface, contentColor = TvColors.TextPrimary, focusedContainerColor = TvColors.SurfaceVariant, focusedContentColor = TvColors.FocusWhite), scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f), border = ClickableSurfaceDefaults.border(border = Border(BorderStroke(1.dp, TvColors.BorderMuted), shape = shape), focusedBorder = Border(BorderStroke(2.dp, TvColors.FocusWhite), shape = shape))) {
         Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             TvArtworkImage(track.artworkUrl, track.title, false, Modifier.size(44.dp), 6.dp, 120, false, track.source)
             Column(modifier = Modifier.weight(1f)) {

@@ -39,7 +39,7 @@ fun TrackCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isPlayingNow: Boolean = false,
-    cardWidth: Dp = 196.dp
+    cardWidth: Dp = 168.dp
 ) {
     val shape = RoundedCornerShape(10.dp)
     val badgeLabel = when {
@@ -58,7 +58,7 @@ fun TrackCard(
             focusedContainerColor = TvColors.SurfaceVariant,
             focusedContentColor = TvColors.FocusWhite
         ),
-        scale = CardDefaults.scale(focusedScale = 1.05f),
+        scale = CardDefaults.scale(focusedScale = 1.02f),
         border = CardDefaults.border(
             border = if (isPlayingNow) Border(BorderStroke(1.5.dp, TvColors.Primary.copy(alpha = 0.7f)), shape = shape) else Border.None,
             focusedBorder = Border(border = BorderStroke(2.5.dp, TvColors.FocusWhite), shape = shape)
@@ -71,7 +71,7 @@ fun TrackCard(
                 isLive = false,
                 modifier = Modifier.fillMaxWidth().aspectRatio(1f),
                 cornerRadius = 8.dp,
-                targetSizePx = 300,
+                targetSizePx = 220,
                 source = track.source,
                 bottomRightLabel = badgeLabel
             )

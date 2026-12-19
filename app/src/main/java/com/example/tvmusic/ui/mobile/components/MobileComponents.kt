@@ -37,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -74,6 +75,11 @@ fun MobileArtworkImage(
 ) {
     val context = LocalContext.current
     val modelData: Any? = embeddedArtwork ?: artworkUrl?.takeIf { it.isNotBlank() }
+    val request = remember(modelData, targetSizePx) {
+        modelData?.let {
+            ImageRequest.Builder(context).data(it).size(targetSizePx, targetSizePx).allowRgb565(true).build()
+        }
+    }
 
     Box(
         modifier = modifier
@@ -87,13 +93,9 @@ fun MobileArtworkImage(
             tint = TvColors.Primary.copy(alpha = 0.7f),
             modifier = Modifier.size(30.dp)
         )
-        if (modelData != null) {
+        if (request != null) {
             AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(modelData)
-                    .size(targetSizePx, targetSizePx)
-                    .allowRgb565(true)
-                    .build(),
+                model = request,
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()

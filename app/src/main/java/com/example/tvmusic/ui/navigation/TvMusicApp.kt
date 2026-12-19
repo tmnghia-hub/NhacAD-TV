@@ -49,7 +49,7 @@ fun TvMusicApp(
     val currentDestination = TvMusicDestination.entries.firstOrNull { it.route == currentRoute }
         ?: if (currentRoute == ROUTE_FOLDER_DETAIL) TvMusicDestination.LIBRARY else TvMusicDestination.HOME
 
-    val playbackState by playbackConnection.playbackState.collectAsStateWithLifecycle()
+    val playbackState by playbackConnection.nowPlayingMeta.collectAsStateWithLifecycle()
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     var requestedLibraryTab by remember { mutableStateOf<LibraryTab?>(null) }
 
