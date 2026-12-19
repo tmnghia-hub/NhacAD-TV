@@ -117,7 +117,7 @@ private fun FoldersGridContent(folders: List<DriveFolderSummary>, favoriteCount:
             if (favoriteCount > 0) {
                 item(key = "__tv_liked__") {
                     val shape = RoundedCornerShape(10.dp)
-                    Card(onClick = onOpenFavorites, shape = CardDefaults.shape(shape), colors = CardDefaults.colors(containerColor = TvColors.Surface, contentColor = TvColors.TextPrimary, focusedContainerColor = TvColors.SurfaceVariant, focusedContentColor = TvColors.FocusWhite), scale = CardDefaults.scale(focusedScale = 1.04f), border = CardDefaults.border(focusedBorder = Border(BorderStroke(2.5.dp, TvColors.FocusWhite), shape))) {
+                    Card(onClick = onOpenFavorites, shape = CardDefaults.shape(shape), colors = CardDefaults.colors(containerColor = TvColors.Surface, contentColor = TvColors.TextPrimary, focusedContainerColor = TvColors.SurfaceVariant, focusedContentColor = TvColors.FocusWhite), scale = CardDefaults.scale(focusedScale = 1.04f), border = CardDefaults.border(focusedBorder = Border(BorderStroke(2.5.dp, TvColors.FocusWhite), shape = shape))) {
                         Column(modifier = Modifier.padding(10.dp)) {
                             Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(8.dp)).background(Brush.linearGradient(listOf(Color(0xFF450AF5), Color(0xFF8E8EE5), TvColors.Primary))), contentAlignment = Alignment.Center) {
                                 Icon(Icons.Rounded.Favorite, null, tint = TvColors.FocusWhite, modifier = Modifier.size(60.dp))
@@ -132,7 +132,7 @@ private fun FoldersGridContent(folders: List<DriveFolderSummary>, favoriteCount:
             }
             items(folders, key = { it.routeArg }) { folder ->
                 val shape = RoundedCornerShape(10.dp)
-                Card(onClick = { onOpenFolder(folder.routeArg) }, shape = CardDefaults.shape(shape), colors = CardDefaults.colors(containerColor = TvColors.Surface, contentColor = TvColors.TextPrimary, focusedContainerColor = TvColors.SurfaceVariant, focusedContentColor = TvColors.FocusWhite), scale = CardDefaults.scale(focusedScale = 1.04f), border = CardDefaults.border(focusedBorder = Border(BorderStroke(2.5.dp, TvColors.FocusWhite), shape))) {
+                Card(onClick = { onOpenFolder(folder.routeArg) }, shape = CardDefaults.shape(shape), colors = CardDefaults.colors(containerColor = TvColors.Surface, contentColor = TvColors.TextPrimary, focusedContainerColor = TvColors.SurfaceVariant, focusedContentColor = TvColors.FocusWhite), scale = CardDefaults.scale(focusedScale = 1.04f), border = CardDefaults.border(focusedBorder = Border(BorderStroke(2.5.dp, TvColors.FocusWhite), shape = shape))) {
                     Column(modifier = Modifier.padding(10.dp)) {
                         TvArtworkImage(folder.coverUrl, folder.name, false, Modifier.fillMaxWidth().aspectRatio(1f), 8.dp, 300, bottomRightLabel = "${folder.trackCount} BÀI")
                         Spacer(modifier = Modifier.height(10.dp))

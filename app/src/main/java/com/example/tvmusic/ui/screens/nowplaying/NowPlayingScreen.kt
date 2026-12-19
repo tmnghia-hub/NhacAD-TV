@@ -222,7 +222,7 @@ private fun UtilityControlsRow(playbackSpeed: Float, isMuted: Boolean, sleepTime
 @Composable
 private fun UpNextMiniCard(track: Track, onClick: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
-    Surface(onClick = onClick, modifier = Modifier.width(270.dp), shape = ClickableSurfaceDefaults.shape(shape), colors = ClickableSurfaceDefaults.colors(containerColor = TvColors.Surface, contentColor = TvColors.TextPrimary, focusedContainerColor = TvColors.SurfaceVariant, focusedContentColor = TvColors.FocusWhite), scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f), border = ClickableSurfaceDefaults.border(border = Border(BorderStroke(1.dp, TvColors.BorderMuted), shape), focusedBorder = Border(BorderStroke(2.dp, TvColors.FocusWhite), shape))) {
+    Surface(onClick = onClick, modifier = Modifier.width(270.dp), shape = ClickableSurfaceDefaults.shape(shape), colors = ClickableSurfaceDefaults.colors(containerColor = TvColors.Surface, contentColor = TvColors.TextPrimary, focusedContainerColor = TvColors.SurfaceVariant, focusedContentColor = TvColors.FocusWhite), scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f), border = ClickableSurfaceDefaults.border(border = Border(BorderStroke(1.dp, TvColors.BorderMuted), shape = shape), focusedBorder = Border(BorderStroke(2.dp, TvColors.FocusWhite), shape = shape))) {
         Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             TvArtworkImage(track.artworkUrl, track.title, false, Modifier.size(44.dp), 6.dp, 120, false, track.source)
             Column(modifier = Modifier.weight(1f)) {

@@ -114,7 +114,7 @@ fun HomeScreen(
                                                 contentColor = TvColors.TextPrimary, focusedContainerColor = Color(0xFF363636), focusedContentColor = TvColors.FocusWhite
                                             ),
                                             scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
-                                            border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(2.dp, TvColors.FocusWhite), RoundedCornerShape(8.dp)))
+                                            border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(2.dp, TvColors.FocusWhite), shape = RoundedCornerShape(8.dp)))
                                         ) {
                                             Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                                                 TvArtworkImage(track.artworkUrl, track.title, false, Modifier.size(64.dp), 0.dp, 140, embeddedArtwork = if (isPlaying) playbackState.embeddedArtwork else null)
@@ -150,7 +150,7 @@ fun HomeScreen(
                                     Card(
                                         onClick = { onOpenFolder(folderSec.title) }, modifier = Modifier.width(188.dp), shape = CardDefaults.shape(shape),
                                         colors = CardDefaults.colors(containerColor = TvColors.Surface, contentColor = TvColors.TextPrimary, focusedContainerColor = TvColors.SurfaceVariant, focusedContentColor = TvColors.FocusWhite),
-                                        scale = CardDefaults.scale(focusedScale = 1.05f), border = CardDefaults.border(focusedBorder = Border(BorderStroke(2.5.dp, TvColors.FocusWhite), shape))
+                                        scale = CardDefaults.scale(focusedScale = 1.05f), border = CardDefaults.border(focusedBorder = Border(BorderStroke(2.5.dp, TvColors.FocusWhite), shape = shape))
                                     ) {
                                         Column(modifier = Modifier.padding(10.dp)) {
                                             TvArtworkImage(cover, folderSec.title, false, Modifier.fillMaxWidth().aspectRatio(1f), 8.dp, 300, bottomRightLabel = "${folderSec.tracks.size} BÀI")
