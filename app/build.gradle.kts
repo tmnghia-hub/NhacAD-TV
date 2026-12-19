@@ -32,6 +32,9 @@ android {
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
+        ndk {
+            abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a"))
+        }
 
         buildConfigField("String", "GOOGLE_DRIVE_API_KEY", "\"$googleDriveApiKey\"")
         buildConfigField("String", "GOOGLE_DRIVE_FOLDER_ID", "\"$googleDriveFolderId\"")
