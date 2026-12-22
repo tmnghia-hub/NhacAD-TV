@@ -1,2 +1,7 @@
-# Dien Client ID lay tu https://developer.jamendo.com/ (bo trong neu khong dung Jamendo)
-jamendo.clientId=
+# Sao chép thành local.properties (file này không được commit)
+# API key Google Drive (tuỳ chọn, giúp quét thư mục nhanh và ổn định hơn so với đọc HTML công khai)
+googleDrive.apiKey=
+# ID thư mục Drive mặc định sẽ được nạp ở lần chạy đầu tiên (tuỳ chọn)
+googleDrive.folderId=
+# Dạng chủ/repo để tính năng tự cập nhật tìm bản phát hành trên GitHub, ví dụ: tmnghia-hub/NhacAD-TV
+github.repo=

@@ -140,7 +140,11 @@ class MusicRepositoryImpl @Inject constructor(
     }
 
     override suspend fun refreshGoogleDrive(): Result<Int> = syncMutex.withLock {
-        withContext(Dispatchers.IO) {
+        withContext(Dispatchers.IO) { refreshGoogleDriveLocked() }
+    }
+
+    /** Phải được gọi khi đang giữ [syncMutex]. */
+    private suspend fun refreshGoogleDriveLocked(): Result<Int> = withContext(Dispatchers.IO) {
             runCatching {
                 ensureDefaultDriveSeededInternal()
                 val entries = localLibrary.getDriveEntriesSnapshot()
@@ -179,23 +183,31 @@ class MusicRepositoryImpl @Inject constructor(
                 localLibrary.replaceAllDriveTracks(updatedEntries, uniqueTracks, System.currentTimeMillis())
                 uniqueTracks.size
             }
+    }
+
+    /**
+     * Trước đây MainActivity.onStart, HomeViewModel.init và vòng lặp 30 phút đều gọi hàm này và việc kiểm tra
+     * "đến hạn chưa" nằm NGOÀI khoá, nên 2-3 lần quét Drive đầy đủ có thể chạy nối tiếp nhau mỗi lần mở app.
+     * Giờ kiểm tra nằm TRONG khoá: lần gọi sau thấy dữ liệu vừa đồng bộ xong sẽ bỏ qua.
+     */
+    override suspend fun syncDriveIfDue(force: Boolean): Result<Int> = withContext(Dispatchers.IO) {
+        syncMutex.withLock {
+            if (!force && !isSyncDue()) {
+                return@withLock Result.success(localLibrary.getDriveTracksSnapshot().size)
+            }
+            refreshGoogleDriveLocked()
         }
     }
 
-    override suspend fun syncDriveIfDue(force: Boolean): Result<Int> = withContext(Dispatchers.IO) {
-        if (!force) {
-            val hasEntries = localLibrary.getDriveEntriesSnapshot().isNotEmpty()
-            val hasTracks = localLibrary.getDriveTracksSnapshot().isNotEmpty()
-            if (hasEntries || BuildConfig.GOOGLE_DRIVE_FOLDER_ID.isBlank()) {
-                val autoEnabled = localLibrary.isAutoSyncEnabledSnapshot()
-                if (!autoEnabled) return@withContext Result.success(localLibrary.getDriveTracksSnapshot().size)
-                val elapsed = System.currentTimeMillis() - localLibrary.getLastSyncTimeMsSnapshot()
-                if (elapsed < autoSyncIntervalMs && hasTracks) {
-                    return@withContext Result.success(localLibrary.getDriveTracksSnapshot().size)
-                }
-            }
-        }
-        refreshGoogleDrive()
+    private suspend fun isSyncDue(): Boolean {
+        val hasEntries = localLibrary.getDriveEntriesSnapshot().isNotEmpty()
+        val hasDefaultFolder = BuildConfig.GOOGLE_DRIVE_FOLDER_ID.isNotBlank()
+        if (!hasEntries && !hasDefaultFolder) return false // chưa có nguồn nào để quét
+        if (!hasEntries) return true // lần đầu: cần nạp thư mục mặc định
+        if (!localLibrary.isAutoSyncEnabledSnapshot()) return false
+        val hasTracks = localLibrary.getDriveTracksSnapshot().isNotEmpty()
+        val elapsed = System.currentTimeMillis() - localLibrary.getLastSyncTimeMsSnapshot()
+        return elapsed >= autoSyncIntervalMs || !hasTracks
     }
 
     private suspend fun ensureDefaultDriveSeededInternal() {

@@ -8,7 +8,12 @@ import com.example.tvmusic.domain.repository.MusicRepository
 import com.example.tvmusic.player.PlaybackConnection
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -51,6 +56,7 @@ data class SearchUiState(
 }
 
 private val diacriticRegex = Regex("\\p{InCombiningDiacriticalMarks}+")
+private val whitespaceRegex = Regex("\\s+")
 private val losslessFormats = setOf("FLAC", "WAV", "ALAC", "DSD", "APE", "AIFF")
 
 fun normalizeVietnamese(input: String): String {
@@ -63,6 +69,39 @@ fun normalizeVietnamese(input: String): String {
         .trim()
 }
 
+/**
+ * Bản "đã chuẩn hoá" của từng bài hát. Việc bỏ dấu tiếng Việt (Normalizer + Regex) rất tốn kém nên chỉ
+ * làm MỘT LẦN mỗi khi danh sách bài đổi, thay vì làm lại cho mọi bài sau mỗi phím gõ như trước.
+ */
+private class IndexedTrack(val track: Track) {
+    val folderKey: String = track.album.ifBlank { "Google Drive" }
+    val normTitle: String = normalizeVietnamese(track.title)
+    val normAlbum: String = normalizeVietnamese(track.album)
+    private val normArtist: String = normalizeVietnamese(track.artist)
+    private val normFormat: String = normalizeVietnamese(track.formatLabel.orEmpty())
+    private val normLyrics: String = if (track.lyrics.isNullOrBlank()) "" else normalizeVietnamese(track.lyrics)
+    val poolAll: String = "$normTitle $normArtist $normAlbum $normFormat $normLyrics"
+    val isLossless: Boolean = track.formatLabel in losslessFormats
+    val hasLyrics: Boolean = !track.lyrics.isNullOrBlank() || !track.lyricsUrl.isNullOrBlank()
+    val lowerTitle: String = track.title.lowercase(Locale.ROOT)
+}
+
+private class TrackIndex(tracks: List<Track>) {
+    val items: List<IndexedTrack> = tracks.map(::IndexedTrack)
+    val folders: List<String> = items.map { it.folderKey }.distinct().sorted()
+    val formats: List<String> = tracks.mapNotNull { it.formatLabel?.takeIf { f -> f.isNotBlank() } }.distinct().sorted()
+    val totalCount: Int get() = items.size
+}
+
+private data class SearchCriteria(
+    val query: String,
+    val scope: SearchScope,
+    val folderFilter: String?,
+    val formatFilter: String?,
+    val sortMode: SearchSortMode
+)
+
+@OptIn(FlowPreview::class)
 @HiltViewModel
 class SearchViewModel @Inject constructor(
     private val musicRepository: MusicRepository,
@@ -75,14 +114,31 @@ class SearchViewModel @Inject constructor(
     private val formatFilterState = MutableStateFlow<String?>(null)
     private val sortModeState = MutableStateFlow(SearchSortMode.RELEVANCE)
 
+    // Chỉ dựng lại chỉ mục khi danh sách bài đổi (gộp các lần đổi liên tiếp khi đang quét Drive).
+    private val indexFlow: Flow<TrackIndex> = musicRepository.observeDriveTracks()
+        .debounce(250)
+        .map { TrackIndex(it) }
+        .flowOn(Dispatchers.Default)
+
+    // Ô nhập hiển thị query NGAY LẬP TỨC; chỉ việc lọc mới bị trễ ~180ms để gõ không bị giật.
+    private val criteriaFlow: Flow<SearchCriteria> = combine(
+        queryState.debounce(180).distinctUntilChanged(),
+        scopeState, folderFilterState, formatFilterState, sortModeState
+    ) { query, scope, folder, format, sort -> SearchCriteria(query, scope, folder, format, sort) }
+
+    private val resultsFlow: Flow<Pair<TrackIndex, List<Track>>> = combine(
+        indexFlow, criteriaFlow, musicRepository.observeFavoriteIds()
+    ) { index, criteria, favoriteIds ->
+        index to runSearch(index, criteria, favoriteIds)
+    }.flowOn(Dispatchers.Default)
+
     val uiState: StateFlow<SearchUiState> = combine(
         queryState,
         scopeState,
         folderFilterState,
         formatFilterState,
         sortModeState,
-        musicRepository.observeDriveTracks(),
-        musicRepository.observeFavoriteIds(),
+        resultsFlow,
         musicRepository.observeSearchHistory()
     ) { values ->
         @Suppress("UNCHECKED_CAST")
@@ -92,76 +148,18 @@ class SearchViewModel @Inject constructor(
         val formatFilter = values[3] as String?
         val sortMode = values[4] as SearchSortMode
         @Suppress("UNCHECKED_CAST")
-        val allTracks = values[5] as List<Track>
+        val resultPair = values[5] as Pair<TrackIndex, List<Track>>
         @Suppress("UNCHECKED_CAST")
-        val favoriteIds = values[6] as Set<String>
-        @Suppress("UNCHECKED_CAST")
-        val history = values[7] as List<String>
-
-        val folders = allTracks.map { it.album.ifBlank { "Google Drive" } }.distinct().sorted()
-        val formats = allTracks.mapNotNull { it.formatLabel?.takeIf { f -> f.isNotBlank() } }.distinct().sorted()
+        val history = values[6] as List<String>
+        val index = resultPair.first
 
         val suggestions = buildList {
-            formats.take(3).forEach(::add)
-            folders.take(4).forEach(::add)
+            index.formats.take(3).forEach(::add)
+            index.folders.take(4).forEach(::add)
             listOf("24-bit", "Remix", "Acoustic", "Lofi", "Bolero").forEach { kw ->
                 if (none { it.equals(kw, ignoreCase = true) }) add(kw)
             }
         }.take(8)
-
-        val normQuery = normalizeVietnamese(query)
-        val tokens = normQuery.split(Regex("\\s+")).filter { it.isNotBlank() }
-
-        val matched = allTracks.mapNotNull { track ->
-            if (folderFilter != null && !track.album.ifBlank { "Google Drive" }.equals(folderFilter, ignoreCase = true)) {
-                return@mapNotNull null
-            }
-            if (formatFilter != null && !track.formatLabel.equals(formatFilter, ignoreCase = true)) {
-                return@mapNotNull null
-            }
-            if (scope == SearchScope.FAVORITES && track.id !in favoriteIds) {
-                return@mapNotNull null
-            }
-            if (scope == SearchScope.WITH_LYRICS && track.lyrics.isNullOrBlank() && track.lyricsUrl.isNullOrBlank()) {
-                return@mapNotNull null
-            }
-
-            if (tokens.isEmpty()) {
-                track to 0
-            } else {
-                val normTitle = normalizeVietnamese(track.title)
-                val normAlbum = normalizeVietnamese(track.album)
-                val normArtist = normalizeVietnamese(track.artist)
-                val normFormat = normalizeVietnamese(track.formatLabel.orEmpty())
-                val normLyrics = if (track.lyrics.isNullOrBlank()) "" else normalizeVietnamese(track.lyrics)
-
-                val searchPool = when (scope) {
-                    SearchScope.TITLE -> normTitle
-                    SearchScope.FOLDER -> normAlbum
-                    SearchScope.ALL, SearchScope.FAVORITES, SearchScope.WITH_LYRICS ->
-                        "$normTitle $normArtist $normAlbum $normFormat $normLyrics"
-                }
-
-                if (tokens.all { searchPool.contains(it) }) {
-                    var score = 0
-                    if (normTitle.startsWith(normQuery)) score += 100
-                    else if (normTitle.contains(normQuery)) score += 60
-                    if (normAlbum.contains(normQuery)) score += 30
-                    if (track.formatLabel in losslessFormats) score += 10
-                    track to score
-                } else null
-            }
-        }
-
-        val sortedResults = when (sortMode) {
-            SearchSortMode.RELEVANCE -> matched.sortedWith(compareByDescending<Pair<Track, Int>> { it.second }.thenBy { it.first.title.lowercase(Locale.ROOT) }).map { it.first }
-            SearchSortMode.TITLE_ASC -> matched.map { it.first }.sortedBy { normalizeVietnamese(it.title) }
-            SearchSortMode.LOSSLESS_FIRST -> matched.map { it.first }.sortedWith(
-                compareByDescending<Track> { it.formatLabel in losslessFormats }
-                    .thenByDescending { it.fileSizeBytes ?: 0L }
-                    .thenBy { normalizeVietnamese(it.title) }
-            )
-        }
 
         SearchUiState(
             query = query,
@@ -169,14 +167,59 @@ class SearchViewModel @Inject constructor(
             folderFilter = folderFilter,
             formatFilter = formatFilter,
             sortMode = sortMode,
-            availableFolders = folders,
-            availableFormats = formats,
+            availableFolders = index.folders,
+            availableFormats = index.formats,
             searchHistory = history,
             quickSuggestions = suggestions,
-            results = sortedResults,
-            totalDriveCount = allTracks.size
+            results = resultPair.second,
+            totalDriveCount = index.totalCount
         )
-    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchUiState())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchUiState())
+
+    private fun runSearch(index: TrackIndex, criteria: SearchCriteria, favoriteIds: Set<String>): List<Track> {
+        val normQuery = normalizeVietnamese(criteria.query)
+        val tokens = normQuery.split(whitespaceRegex).filter { it.isNotBlank() }
+        val scope = criteria.scope
+
+        val matched = ArrayList<Pair<IndexedTrack, Int>>()
+        for (item in index.items) {
+            if (criteria.folderFilter != null && !item.folderKey.equals(criteria.folderFilter, ignoreCase = true)) continue
+            if (criteria.formatFilter != null && !item.track.formatLabel.equals(criteria.formatFilter, ignoreCase = true)) continue
+            if (scope == SearchScope.FAVORITES && item.track.id !in favoriteIds) continue
+            if (scope == SearchScope.WITH_LYRICS && !item.hasLyrics) continue
+
+            if (tokens.isEmpty()) {
+                matched += item to 0
+                continue
+            }
+            val pool = when (scope) {
+                SearchScope.TITLE -> item.normTitle
+                SearchScope.FOLDER -> item.normAlbum
+                SearchScope.ALL, SearchScope.FAVORITES, SearchScope.WITH_LYRICS -> item.poolAll
+            }
+            if (tokens.all { pool.contains(it) }) {
+                var score = 0
+                if (item.normTitle.startsWith(normQuery)) score += 100
+                else if (item.normTitle.contains(normQuery)) score += 60
+                if (item.normAlbum.contains(normQuery)) score += 30
+                if (item.isLossless) score += 10
+                matched += item to score
+            }
+        }
+
+        val sorted = when (criteria.sortMode) {
+            SearchSortMode.RELEVANCE -> matched.sortedWith(
+                compareByDescending<Pair<IndexedTrack, Int>> { it.second }.thenBy { it.first.lowerTitle }
+            ).map { it.first }
+            SearchSortMode.TITLE_ASC -> matched.map { it.first }.sortedBy { it.normTitle }
+            SearchSortMode.LOSSLESS_FIRST -> matched.map { it.first }.sortedWith(
+                compareByDescending<IndexedTrack> { it.isLossless }
+                    .thenByDescending { it.track.fileSizeBytes ?: 0L }
+                    .thenBy { it.normTitle }
+            )
+        }
+        return sorted.map { it.track }
+    }
 
     val playbackState: StateFlow<PlaybackState> = playbackConnection.nowPlayingMeta
 

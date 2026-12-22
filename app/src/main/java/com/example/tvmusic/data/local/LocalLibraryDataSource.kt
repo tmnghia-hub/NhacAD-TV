@@ -1,5 +1,6 @@
 package com.example.tvmusic.data.local
 
+import android.content.Context
 import androidx.annotation.Keep
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -10,6 +11,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import com.example.tvmusic.domain.model.DriveEntry
 import com.example.tvmusic.domain.model.MusicSource
 import com.example.tvmusic.domain.model.Track
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,6 +27,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -63,6 +66,7 @@ data class StoredDriveEntryDto(
 
 @Singleton
 class LocalLibraryDataSource @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val dataStore: DataStore<Preferences>,
     private val json: Json
 ) {
@@ -76,6 +80,10 @@ class LocalLibraryDataSource @Inject constructor(
     private val lastSyncMsPref = longPreferencesKey("drive_last_sync_ms")
     private val maxRecentCount = 60
     private val maxSearchHistoryCount = 10
+
+    // Danh sách bài Drive có thể lên tới hàng nghìn bài (hàng trăm KB JSON). DataStore ghi lại TOÀN BỘ file
+    // mỗi lần sửa (kể cả chỉ bấm yêu thích), nên tách riêng ra một file để thao tác nhỏ không phải ghi lại cả khối này.
+    private val driveTracksFile = File(context.filesDir, "drive_tracks_v1.json")
 
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val loadMutex = Mutex()
@@ -106,7 +114,14 @@ class LocalLibraryDataSource @Inject constructor(
                 recentFlow.value = decodeTracks(prefs[recentKey])
                 searchHistoryFlow.value = decodeStringList(prefs[searchHistoryKey])
                 driveEntriesFlow.value = decodeDriveEntries(prefs[driveEntriesKey])
-                driveTracksFlow.value = decodeTracks(prefs[driveTracksKey])
+                val fileJson = readDriveTracksFile()
+                val legacyJson = prefs[driveTracksKey]
+                driveTracksFlow.value = decodeTracks(fileJson ?: legacyJson)
+                if (fileJson == null && !legacyJson.isNullOrBlank()) {
+                    // Di chuyển dữ liệu cũ từ DataStore sang file riêng (chỉ làm một lần).
+                    writeDriveTracksFile(legacyJson)
+                    runCatching { dataStore.edit { it.remove(driveTracksKey) } }
+                }
                 driveApiKeyFlow.value = prefs[driveApiKeyPref].orEmpty()
                 autoSyncFlow.value = prefs[autoSyncPref] ?: true
                 lastSyncMsFlow.value = prefs[lastSyncMsPref] ?: 0L
@@ -246,9 +261,9 @@ class LocalLibraryDataSource @Inject constructor(
                 encodeDriveEntries(entries) to encodeTracks(existingTracks)
             }
             withContext(Dispatchers.IO) {
+                writeDriveTracksFile(encodedTracks)
                 dataStore.edit { prefs ->
                     prefs[driveEntriesKey] = encodedEntries
-                    prefs[driveTracksKey] = encodedTracks
                     prefs[lastSyncMsPref] = now
                 }
             }
@@ -258,17 +273,25 @@ class LocalLibraryDataSource @Inject constructor(
     suspend fun replaceAllDriveTracks(entries: List<DriveEntry>, allTracks: List<Track>, syncTimeMs: Long) {
         ensureLoaded()
         writeMutex.withLock {
+            // Dữ liệu không đổi sau khi đồng bộ (trường hợp phổ biến nhất): chỉ cập nhật mốc thời gian,
+            // không mã hoá JSON và ghi đĩa lại toàn bộ.
+            val unchanged = driveEntriesFlow.value == entries && driveTracksFlow.value == allTracks
+            lastSyncMsFlow.value = syncTimeMs
+            if (unchanged) {
+                withContext(Dispatchers.IO) { dataStore.edit { it[lastSyncMsPref] = syncTimeMs } }
+                return@withLock
+            }
+
             driveEntriesFlow.value = entries
             driveTracksFlow.value = allTracks
-            lastSyncMsFlow.value = syncTimeMs
 
             val (encodedEntries, encodedTracks) = withContext(Dispatchers.Default) {
                 encodeDriveEntries(entries) to encodeTracks(allTracks)
             }
             withContext(Dispatchers.IO) {
+                writeDriveTracksFile(encodedTracks)
                 dataStore.edit { prefs ->
                     prefs[driveEntriesKey] = encodedEntries
-                    prefs[driveTracksKey] = encodedTracks
                     prefs[lastSyncMsPref] = syncTimeMs
                 }
             }
@@ -292,10 +315,24 @@ class LocalLibraryDataSource @Inject constructor(
             val encodedEntries = withContext(Dispatchers.Default) { encodeDriveEntries(entries) }
             val encodedTracks = updatedTracks?.let { withContext(Dispatchers.Default) { encodeTracks(it) } }
             withContext(Dispatchers.IO) {
-                dataStore.edit { prefs ->
-                    prefs[driveEntriesKey] = encodedEntries
-                    if (encodedTracks != null) prefs[driveTracksKey] = encodedTracks
-                }
+                if (encodedTracks != null) writeDriveTracksFile(encodedTracks)
+                dataStore.edit { prefs -> prefs[driveEntriesKey] = encodedEntries }
+            }
+        }
+    }
+
+    private fun readDriveTracksFile(): String? = runCatching {
+        if (driveTracksFile.exists()) driveTracksFile.readText() else null
+    }.getOrNull()
+
+    /** Ghi qua file tạm rồi đổi tên để không bao giờ để lại file dở dang nếu app bị tắt giữa chừng. */
+    private fun writeDriveTracksFile(encoded: String) {
+        runCatching {
+            val tmp = File(driveTracksFile.parentFile, driveTracksFile.name + ".tmp")
+            tmp.writeText(encoded)
+            if (!tmp.renameTo(driveTracksFile)) {
+                driveTracksFile.writeText(encoded)
+                tmp.delete()
             }
         }
     }
