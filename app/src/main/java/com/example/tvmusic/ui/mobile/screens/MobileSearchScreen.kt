@@ -388,6 +388,29 @@ fun MobileSearchScreen(
                 }
             }
 
+            if (uiState.query.isBlank() && uiState.folderFilter == null && uiState.availableFolders.isNotEmpty()) {
+                item(key = "browse_folders") {
+                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Duyệt thư mục", style = MaterialTheme.typography.titleMedium, color = TvColors.TextPrimary)
+                        uiState.availableFolders.take(6).chunked(2).forEach { pair ->
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                pair.forEach { folder ->
+                                    Box(
+                                        modifier = Modifier.weight(1f).height(72.dp)
+                                            .background(TvColors.SurfaceVariant, RoundedCornerShape(12.dp))
+                                            .clickable { onSelectFolderFilter(folder) }.padding(12.dp),
+                                        contentAlignment = Alignment.BottomStart
+                                    ) {
+                                        Text(folder, style = MaterialTheme.typography.titleSmall, color = TvColors.TextPrimary, maxLines = 2)
+                                    }
+                                }
+                                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+
             // Danh sách kết quả hoặc trạng thái trống
             if (uiState.results.isEmpty()) {
                 item(key = "empty_state") {

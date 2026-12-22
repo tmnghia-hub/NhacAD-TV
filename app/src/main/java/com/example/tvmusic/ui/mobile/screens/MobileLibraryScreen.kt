@@ -34,6 +34,8 @@ fun MobileLibraryRoute(
     requestedTab: LibraryTab? = null,
     onRequestedTabConsumed: () -> Unit = {},
     onOpenFolder: (String) -> Unit = {},
+    title: String = "Thư viện",
+    visibleTabs: List<LibraryTab> = LibraryTab.entries,
     viewModel: LibraryViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -42,7 +44,7 @@ fun MobileLibraryRoute(
         if (requestedTab != null) { viewModel.selectTab(requestedTab); onRequestedTabConsumed() }
     }
     MobileLibraryScreen(
-        uiState = uiState, playbackState = playbackState, onSelectTab = viewModel::selectTab,
+        title = title, visibleTabs = visibleTabs, uiState = uiState, playbackState = playbackState, onSelectTab = viewModel::selectTab,
         onOpenFolder = onOpenFolder, onDriveUrlChange = viewModel::onDriveInputUrlChange,
         onDriveTitleChange = viewModel::onDriveInputTitleChange, onAddDriveLink = viewModel::addGoogleDriveLink,
         onRefreshDrive = viewModel::refreshGoogleDrive, onToggleAutoSync = viewModel::toggleAutoSync,
@@ -58,13 +60,14 @@ fun MobileLibraryScreen(
     onAddDriveLink: () -> Unit, onRefreshDrive: () -> Unit, onToggleAutoSync: () -> Unit,
     onRemoveDriveEntry: (String) -> Unit, onSaveDriveApiKey: (String) -> Unit,
     onPlayAll: (List<Track>) -> Unit, onTrackClick: (Track, List<Track>) -> Unit,
-    onToggleFavorite: (Track) -> Unit, modifier: Modifier = Modifier
+    onToggleFavorite: (Track) -> Unit, modifier: Modifier = Modifier,
+    title: String = "Thư viện", visibleTabs: List<LibraryTab> = LibraryTab.entries
 ) {
     val favoriteIds = remember(uiState.favorites) { uiState.favorites.map { it.id }.toSet() }
 
     Column(modifier = modifier.fillMaxSize().padding(top = 14.dp)) {
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Thư viện", style = MaterialTheme.typography.headlineMedium, color = TvColors.TextPrimary)
+            Text(title, style = MaterialTheme.typography.headlineMedium, color = TvColors.TextPrimary)
             val activeList = when (uiState.selectedTab) {
                 LibraryTab.FOLDERS, LibraryTab.GOOGLE_DRIVE -> uiState.driveTracks
                 LibraryTab.FAVORITES -> uiState.favorites
@@ -80,7 +83,7 @@ fun MobileLibraryScreen(
         }
         Spacer(Modifier.height(10.dp))
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(LibraryTab.entries, key = { it.name }) { tab ->
+            items(visibleTabs, key = { it.name }) { tab ->
                 FilterChip(
                     selected = uiState.selectedTab == tab, onClick = { onSelectTab(tab) },
                     shape = RoundedCornerShape(50), border = null, label = { Text(tab.title) },
@@ -148,7 +151,7 @@ private fun MobileLikedSongsTab(favorites: List<Track>, currentTrackId: String?,
         LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item(key = "liked_banner") {
                 Row(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(Color(0xFF450AF5), Color(0xFF194B32)))).padding(16.dp),
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(Color(0xFF450AF5), Color(0xFF4A3416)))).padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f)) {

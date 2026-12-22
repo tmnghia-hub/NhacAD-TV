@@ -92,7 +92,7 @@ fun NowPlayingScreen(
         if (currentTrack != null && !hasRequestedInitialFocus) { hasRequestedInitialFocus = true; runCatching { playPauseFocusRequester.requestFocus() } }
     }
 
-    val immersiveBg = Brush.radialGradient(colors = listOf(Color(0xFF213C2E), TvColors.BackgroundGradientEnd))
+    val immersiveBg = Brush.radialGradient(colors = listOf(Color(0xFF3A2C18), TvColors.BackgroundGradientEnd))
 
     Box(modifier = modifier.fillMaxSize().background(immersiveBg).padding(horizontal = TvOverscan.Horizontal, vertical = TvOverscan.Vertical)) {
         if (currentTrack == null) {

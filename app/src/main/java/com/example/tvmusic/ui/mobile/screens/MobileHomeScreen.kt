@@ -70,10 +70,6 @@ fun MobileHomeScreen(
     }
     val topGradient = Brush.verticalGradient(listOf(Color(0xFF1F382B), TvColors.Background, TvColors.Background))
     val folderSections = remember(uiState.allSections) { uiState.allSections.filter { it.id.startsWith("folder_") } }
-    val quickPicks = remember(uiState.allSections) {
-        val recent = uiState.allSections.firstOrNull { it.id == "recent_played" }?.tracks.orEmpty()
-        (recent.ifEmpty { uiState.allSections.firstOrNull()?.tracks.orEmpty() }).take(6)
-    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize().background(topGradient),
@@ -135,52 +131,30 @@ fun MobileHomeScreen(
                 }
             }
 
-            if (uiState.selectedSectionId == null && quickPicks.isNotEmpty()) {
-                item(key = "m_quick_grid") {
-                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        quickPicks.chunked(2).forEach { rowItems ->
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                rowItems.forEach { track ->
-                                    val isPlaying = track.id == playbackState.currentTrack?.id
+            if (uiState.selectedSectionId == null && folderSections.isNotEmpty()) {
+                item(key = "m_folder_tiles") {
+                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        folderSections.take(6).chunked(2).forEach { pair ->
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                pair.forEach { folder ->
+                                    val cover = folder.tracks.firstOrNull { !it.artworkUrl.isNullOrBlank() }?.artworkUrl
                                     Row(
-                                        modifier = Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(6.dp))
-                                            .background(if (isPlaying) Color(0xFF213829) else TvColors.SurfaceVariant)
-                                            .clickable { onTrackClick(track, quickPicks) },
+                                        modifier = Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(12.dp))
+                                            .background(TvColors.SurfaceVariant).clickable { onOpenFolder(folder.title) },
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        MobileArtworkImage(track.artworkUrl, track.title, Modifier.size(54.dp), 0.dp, 140, embeddedArtwork = if (isPlaying) playbackState.embeddedArtwork else null)
-                                        Text(track.title, style = MaterialTheme.typography.labelLarge, color = if (isPlaying) TvColors.Primary else TvColors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
-                                        if (isPlaying) Icon(Icons.Rounded.GraphicEq, null, tint = TvColors.Primary, modifier = Modifier.padding(end = 8.dp).size(16.dp))
+                                        MobileArtworkImage(cover, folder.title, Modifier.size(64.dp), 0.dp, 160)
+                                        Text(folder.title, style = MaterialTheme.typography.labelLarge, color = TvColors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
                                     }
                                 }
-                                if (rowItems.size == 1) Spacer(Modifier.weight(1f))
+                                if (pair.size == 1) Spacer(Modifier.weight(1f))
                             }
                         }
                     }
                 }
             }
 
-            if (uiState.selectedSectionId == null && folderSections.isNotEmpty()) {
-                item(key = "m_album_shelf") {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Text("Album & Thư mục của bạn", style = MaterialTheme.typography.titleLarge, color = TvColors.TextPrimary, modifier = Modifier.padding(horizontal = 16.dp))
-                        Spacer(Modifier.height(10.dp))
-                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            items(folderSections, key = { "alb_${it.id}" }) { folderSec ->
-                                val cover = folderSec.tracks.firstOrNull { !it.artworkUrl.isNullOrBlank() }?.artworkUrl
-                                Column(modifier = Modifier.width(148.dp).clip(RoundedCornerShape(8.dp)).clickable { onOpenFolder(folderSec.title) }) {
-                                    MobileArtworkImage(cover, folderSec.title, Modifier.fillMaxWidth().aspectRatio(1f), 8.dp, 300, "${folderSec.tracks.size} BÀI")
-                                    Spacer(Modifier.height(8.dp))
-                                    Text(folderSec.title, style = MaterialTheme.typography.titleMedium, color = TvColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("Album • ${folderSec.tracks.size} bài", style = MaterialTheme.typography.bodyMedium, color = TvColors.TextSecondary, maxLines = 1)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            items(uiState.visibleSections, key = { it.id }) { section ->
+            items(if (uiState.selectedSectionId == null) uiState.visibleSections.filterNot { it.id.startsWith("folder_") } else uiState.visibleSections, key = { it.id }) { section ->
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.fillMaxWidth().clickable(enabled = section.id.startsWith("folder_")) { onOpenFolder(section.title) }.padding(horizontal = 16.dp)) {
                         Text(section.title, style = MaterialTheme.typography.titleLarge, color = TvColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)

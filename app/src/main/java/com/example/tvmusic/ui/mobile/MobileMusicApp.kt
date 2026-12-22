@@ -7,7 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -56,7 +57,8 @@ import com.example.tvmusic.ui.theme.TvColors
 private enum class MobileTab(val route: String, val title: String, val icon: ImageVector) {
     HOME("m_home", "Trang chủ", Icons.Rounded.Home),
     SEARCH("m_search", "Tìm kiếm", Icons.Rounded.Search),
-    LIBRARY("m_library", "Thư viện", Icons.Rounded.LibraryMusic)
+    FOLDERS("m_folders", "Thư mục", Icons.Rounded.Folder),
+    FAVORITES("m_favorites", "Yêu thích", Icons.Rounded.Favorite)
 }
 
 private const val ROUTE_MOBILE_FOLDER = "m_folder/{folderArg}"
@@ -112,7 +114,7 @@ fun MobileMusicApp(
                     ) {
                         MobileTab.entries.forEach { tab ->
                             val selected = currentRoute == tab.route ||
-                                (tab == MobileTab.LIBRARY && currentRoute == ROUTE_MOBILE_FOLDER)
+                                (tab == MobileTab.FOLDERS && currentRoute == ROUTE_MOBILE_FOLDER)
                             NavigationBarItem(
                                 selected = selected,
                                 onClick = { navigateTab(tab.route) },
@@ -149,17 +151,27 @@ fun MobileMusicApp(
                         onOpenNowPlaying = { navController.navigate(ROUTE_MOBILE_PLAYER) },
                         onOpenGoogleDrive = {
                             requestedTab = LibraryTab.GOOGLE_DRIVE
-                            navigateTab(MobileTab.LIBRARY.route)
+                            navigateTab(MobileTab.FOLDERS.route)
                         },
                         onOpenFolder = ::openFolder
                     )
                 }
                 composable(MobileTab.SEARCH.route) { MobileSearchRoute() }
-                composable(MobileTab.LIBRARY.route) {
+                composable(MobileTab.FOLDERS.route) {
                     MobileLibraryRoute(
                         requestedTab = requestedTab,
                         onRequestedTabConsumed = { requestedTab = null },
-                        onOpenFolder = ::openFolder
+                        onOpenFolder = ::openFolder,
+                        title = "Thư mục",
+                        visibleTabs = listOf(LibraryTab.FOLDERS, LibraryTab.GOOGLE_DRIVE)
+                    )
+                }
+                composable(MobileTab.FAVORITES.route) {
+                    MobileLibraryRoute(
+                        requestedTab = LibraryTab.FAVORITES,
+                        onOpenFolder = ::openFolder,
+                        title = "Yêu thích",
+                        visibleTabs = listOf(LibraryTab.FAVORITES, LibraryTab.RECENT)
                     )
                 }
                 composable(
