@@ -13,6 +13,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import com.example.tvmusic.domain.model.PlaybackProgress
 import com.example.tvmusic.domain.model.PlaybackState
 import com.example.tvmusic.domain.model.RepeatMode
 import com.example.tvmusic.domain.model.Track
@@ -27,12 +28,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -49,10 +46,12 @@ class PlaybackConnection @Inject constructor(
     private val _playbackState = MutableStateFlow(PlaybackState())
     val playbackState: StateFlow<PlaybackState> = _playbackState.asStateFlow()
 
-    val nowPlayingMeta: StateFlow<PlaybackState> = _playbackState
-        .map { it.copy(currentPositionMs = 0L, durationMs = 0L) }
-        .distinctUntilChanged()
-        .stateIn(scope, SharingStarted.Eagerly, PlaybackState())
+    /** Tiến độ (vị trí/thời lượng/hẹn giờ) tách riêng: chỉ thanh tiến độ & lời bài hát nên đọc flow này. */
+    private val _progress = MutableStateFlow(PlaybackProgress())
+    val progress: StateFlow<PlaybackProgress> = _progress.asStateFlow()
+
+    /** Giữ tên cũ cho tương thích: [playbackState] nay không còn đổi mỗi giây nên dùng trực tiếp. */
+    val nowPlayingMeta: StateFlow<PlaybackState> get() = playbackState
 
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controllerDeferred = CompletableDeferred<MediaController>()
@@ -73,7 +72,10 @@ class PlaybackConnection @Inject constructor(
                 embeddedArtworkBytes = mediaItem?.mediaMetadata?.artworkData
                 embeddedLyricsText = null
             }
+            _progress.update { it.copy(positionMs = 0L, durationMs = 0L) }
             syncStateFromPlayer(rebuildQueue = false)
+            // Sang bài mới thì lỗi của bài trước không còn liên quan.
+            _playbackState.update { if (it.errorMessage != null) it.copy(errorMessage = null) else it }
         }
 
         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
@@ -83,11 +85,19 @@ class PlaybackConnection @Inject constructor(
             }
         }
 
-        override fun onTimelineChanged(timeline: Timeline, reason: Int) = syncStateFromPlayer(rebuildQueue = true)
+        // Chỉ dựng lại hàng đợi khi danh sách thật sự đổi; cập nhật thời lượng (SOURCE_UPDATE) không cần.
+        override fun onTimelineChanged(timeline: Timeline, reason: Int) =
+            syncStateFromPlayer(rebuildQueue = reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED)
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             syncStateFromPlayer(rebuildQueue = false)
-            if (isPlaying) startProgressPolling() else stopProgressPolling()
+            if (isPlaying) {
+                startProgressPolling()
+                _playbackState.update { if (it.errorMessage != null) it.copy(errorMessage = null) else it }
+            } else {
+                stopProgressPolling()
+                publishProgress()
+            }
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) = syncStateFromPlayer(rebuildQueue = false)
@@ -229,12 +239,30 @@ class PlaybackConnection @Inject constructor(
 
     fun pause() { mediaController?.pause() }
 
-    fun seekToNext() { mediaController?.let { if (it.hasNextMediaItem()) it.seekToNextMediaItem() } }
+    fun seekToNext() {
+        val controller = mediaController ?: return
+        if (controller.hasNextMediaItem()) {
+            controller.seekToNextMediaItem()
+            resumeIfStopped(controller)
+        }
+    }
 
     fun seekToPrevious() {
         val controller = mediaController ?: return
-        if (controller.hasPreviousMediaItem() && controller.currentPosition < 4_000L) controller.seekToPreviousMediaItem()
-        else controller.seekTo(0L)
+        if (controller.hasPreviousMediaItem() && controller.currentPosition < 4_000L) {
+            controller.seekToPreviousMediaItem()
+            resumeIfStopped(controller)
+        } else {
+            controller.seekTo(0L)
+        }
+    }
+
+    /** Sau lỗi phát player ở trạng thái IDLE: chuyển bài phải prepare() lại thì mới phát tiếp. */
+    private fun resumeIfStopped(controller: MediaController) {
+        if (controller.playbackState == Player.STATE_IDLE || controller.playbackState == Player.STATE_ENDED) {
+            controller.prepare()
+        }
+        controller.play()
     }
 
     fun seekForward10s() {
@@ -252,7 +280,7 @@ class PlaybackConnection @Inject constructor(
         val controller = mediaController ?: return
         val safePos = positionMs.coerceAtLeast(0L)
         controller.seekTo(safePos)
-        _playbackState.update { it.copy(currentPositionMs = safePos) }
+        _progress.update { it.copy(positionMs = safePos) }
     }
 
     fun toggleShuffle() {
@@ -285,7 +313,7 @@ class PlaybackConnection @Inject constructor(
     }
 
     fun cycleSleepTimer() {
-        val currentMin = _playbackState.value.sleepTimerRemainingMs?.let { (it / 60_000L).toInt() }
+        val currentMin = _progress.value.sleepTimerRemainingMs?.let { (it / 60_000L).toInt() }
         val nextMin = when {
             currentMin == null -> 15
             currentMin <= 15 -> 30
@@ -298,20 +326,20 @@ class PlaybackConnection @Inject constructor(
     fun setSleepTimerMinutes(minutes: Int?) {
         sleepTimerJob?.cancel()
         if (minutes == null || minutes <= 0) {
-            _playbackState.update { it.copy(sleepTimerRemainingMs = null) }
+            _progress.update { it.copy(sleepTimerRemainingMs = null) }
             return
         }
         var remainingMs = minutes * 60_000L
-        _playbackState.update { it.copy(sleepTimerRemainingMs = remainingMs) }
+        _progress.update { it.copy(sleepTimerRemainingMs = remainingMs) }
         sleepTimerJob = scope.launch {
             while (remainingMs > 0L && isActive) {
                 delay(1_000L)
                 remainingMs -= 1_000L
-                _playbackState.update { it.copy(sleepTimerRemainingMs = remainingMs.coerceAtLeast(0L)) }
+                _progress.update { it.copy(sleepTimerRemainingMs = remainingMs.coerceAtLeast(0L)) }
             }
             if (isActive) {
                 pause()
-                _playbackState.update { it.copy(sleepTimerRemainingMs = null) }
+                _progress.update { it.copy(sleepTimerRemainingMs = null) }
             }
         }
     }
@@ -355,15 +383,17 @@ class PlaybackConnection @Inject constructor(
         if (progressPollingJob?.isActive == true) return
         progressPollingJob = scope.launch {
             while (isActive) {
-                val controller = mediaController
-                if (controller != null && controller.isPlaying) {
-                    val pos = controller.currentPosition.coerceAtLeast(0L)
-                    val dur = resolveDuration(controller)
-                    _playbackState.update { it.copy(currentPositionMs = pos, durationMs = dur) }
-                }
-                delay(1_000L)
+                publishProgress()
+                delay(500L)
             }
         }
+    }
+
+    private fun publishProgress() {
+        val controller = mediaController ?: return
+        val pos = controller.currentPosition.coerceAtLeast(0L)
+        val dur = resolveDuration(controller)
+        _progress.update { if (it.positionMs == pos && it.durationMs == dur) it else it.copy(positionMs = pos, durationMs = dur) }
     }
 
     private fun stopProgressPolling() {
@@ -373,9 +403,16 @@ class PlaybackConnection @Inject constructor(
 
     private fun syncStateFromPlayer(rebuildQueue: Boolean) {
         val controller = mediaController ?: return
-        if (rebuildQueue || cachedQueue.size != controller.mediaItemCount) {
-            cachedQueue = buildList(controller.mediaItemCount) {
-                for (index in 0 until controller.mediaItemCount) controller.getMediaItemAt(index).toTrack()?.let(::add)
+        val count = controller.mediaItemCount
+        if (rebuildQueue || cachedQueue.size != count) {
+            // Hàng đợi do chính app đặt (playQueue) đã được cache sẵn: so nhanh đầu/cuối để khỏi parse lại toàn bộ.
+            val sameAsCache = count > 0 && cachedQueue.size == count &&
+                cachedQueue.first().id == controller.getMediaItemAt(0).mediaId &&
+                cachedQueue.last().id == controller.getMediaItemAt(count - 1).mediaId
+            if (!sameAsCache) {
+                cachedQueue = buildList(count) {
+                    for (index in 0 until count) controller.getMediaItemAt(index).toTrack()?.let(::add)
+                }
             }
         }
         val currentIndex = if (controller.currentMediaItemIndex in cachedQueue.indices) controller.currentMediaItemIndex else -1
@@ -393,8 +430,6 @@ class PlaybackConnection @Inject constructor(
                 currentIndex = currentIndex,
                 isPlaying = controller.isPlaying,
                 isBuffering = controller.playbackState == Player.STATE_BUFFERING,
-                currentPositionMs = controller.currentPosition.coerceAtLeast(0L),
-                durationMs = resolveDuration(controller, currentTrack),
                 shuffleEnabled = controller.shuffleModeEnabled,
                 repeatMode = repeatMode,
                 playbackSpeed = controller.playbackParameters.speed,
@@ -402,6 +437,7 @@ class PlaybackConnection @Inject constructor(
                 embeddedLyrics = embeddedLyricsText
             )
         }
+        publishProgress()
     }
 
     private fun resolveDuration(controller: MediaController, currentTrack: Track? = _playbackState.value.currentTrack): Long {

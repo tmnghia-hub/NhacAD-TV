@@ -1,0 +1,9 @@
+# Baseline profile viết tay (cú pháp wildcard chính thức của AGP/profgen).
+# Compose/Media3 đã có profile riêng trong thư viện; các dòng dưới bổ sung đường chạy nóng của chính app
+# để lần mở đầu tiên và cuộn danh sách không phải chạy ở chế độ thông dịch.
+HSPLcom/example/tvmusic/**->**(**)**
+HSPLandroidx/tv/material3/**->**(**)**
+HSPLandroidx/navigation/**->**(**)**
+HSPLandroidx/lifecycle/**->**(**)**
+HSPLandroidx/media3/session/**->**(**)**
+HSPLcoil3/**->**(**)**

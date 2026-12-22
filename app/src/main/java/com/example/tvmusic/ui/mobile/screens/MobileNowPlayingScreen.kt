@@ -26,6 +26,8 @@ import com.example.tvmusic.ui.mobile.theme.MobileMusicTheme
 import com.example.tvmusic.ui.screens.nowplaying.NowPlayingViewModel
 import com.example.tvmusic.ui.screens.nowplaying.parseLrcLyrics
 import com.example.tvmusic.ui.theme.TvColors
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import java.util.Locale
 
 @Composable
@@ -35,7 +37,7 @@ fun MobileNowPlayingRoute(onBack: () -> Unit, viewModel: NowPlayingViewModel = h
     val sidecarLyrics by viewModel.sidecarLyrics.collectAsStateWithLifecycle()
 
     MobileNowPlayingScreen(
-        playbackState = playbackState, sidecarLyrics = sidecarLyrics, favoriteIds = favoriteIds, onBack = onBack,
+        playbackState = playbackState, progressFlow = viewModel.progress, sidecarLyrics = sidecarLyrics, favoriteIds = favoriteIds, onBack = onBack,
         onTogglePlayPause = viewModel::togglePlayPause, onSeekTo = viewModel::seekTo, onSeekNext = viewModel::seekToNext,
         onSeekPrevious = viewModel::seekToPrevious, onSeekForward10s = viewModel::seekForward10s, onSeekBackward10s = viewModel::seekBackward10s,
         onToggleShuffle = viewModel::toggleShuffle, onCycleRepeat = viewModel::cycleRepeatMode, onCycleSpeed = viewModel::cyclePlaybackSpeed,
@@ -47,7 +49,7 @@ fun MobileNowPlayingRoute(onBack: () -> Unit, viewModel: NowPlayingViewModel = h
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MobileNowPlayingScreen(
-    playbackState: PlaybackState, sidecarLyrics: String?, favoriteIds: Set<String>, onBack: () -> Unit,
+    playbackState: PlaybackState, progressFlow: StateFlow<PlaybackProgress>, sidecarLyrics: String?, favoriteIds: Set<String>, onBack: () -> Unit,
     onTogglePlayPause: () -> Unit, onSeekTo: (Long) -> Unit, onSeekNext: () -> Unit, onSeekPrevious: () -> Unit,
     onSeekForward10s: () -> Unit, onSeekBackward10s: () -> Unit, onToggleShuffle: () -> Unit, onCycleRepeat: () -> Unit,
     onCycleSpeed: () -> Unit, onToggleMute: () -> Unit, onCycleSleepTimer: () -> Unit,
@@ -120,7 +122,7 @@ fun MobileNowPlayingScreen(
                             }
                         }
                     }
-                    1 -> MobileLyricsBox(resolvedLyrics = resolvedLyrics, currentPositionMs = playbackState.currentPositionMs)
+                    1 -> MobileLyricsBox(resolvedLyrics = resolvedLyrics, progressFlow = progressFlow)
                     else -> LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         itemsIndexed(playbackState.queue, key = { idx, item -> "${idx}_${item.id}" }) { index, track ->
                             MobileTrackListItem(track, { onPlayQueueIndex(index) }, indexLabel = (index + 1).toString().padStart(2, '0'), isPlayingNow = index == playbackState.currentIndex)
@@ -137,20 +139,7 @@ fun MobileNowPlayingScreen(
             }
 
             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 14.dp)) {
-                val duration = playbackState.durationMs.coerceAtLeast(1L)
-                var isDragging by remember { mutableStateOf(false) }
-                var sliderPos by remember { mutableFloatStateOf(0f) }
-                val activePos = if (isDragging) sliderPos else (playbackState.currentPositionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
-
-                Slider(
-                    value = activePos, onValueChange = { isDragging = true; sliderPos = it },
-                    onValueChangeFinished = { isDragging = false; onSeekTo((sliderPos * duration).toLong()) },
-                    colors = SliderDefaults.colors(thumbColor = TvColors.FocusWhite, activeTrackColor = TvColors.FocusWhite, inactiveTrackColor = Color(0xFF444444))
-                )
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(formatTrackDuration(if (isDragging) (sliderPos * duration).toLong() else playbackState.currentPositionMs), style = MaterialTheme.typography.labelMedium, color = TvColors.TextSecondary)
-                    Text(if (playbackState.isBuffering) "Đang nạp..." else formatTrackDuration(playbackState.durationMs), style = MaterialTheme.typography.labelMedium, color = TvColors.TextSecondary)
-                }
+                MobileSeekBar(progressFlow = progressFlow, isBuffering = playbackState.isBuffering, onSeekTo = onSeekTo)
                 Spacer(Modifier.height(10.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onToggleShuffle) { Icon(Icons.Rounded.Shuffle, "Trộn bài", tint = if (playbackState.shuffleEnabled) TvColors.Primary else TvColors.TextSecondary) }
@@ -168,7 +157,7 @@ fun MobileNowPlayingScreen(
                     IconButton(onClick = onSeekBackward10s) { Icon(Icons.Rounded.Replay10, "-10s", tint = TvColors.TextSecondary) }
                     TextButton(onClick = onCycleSpeed) { Text(String.format(Locale.US, "%.2gx", playbackState.playbackSpeed).replace(".00", ""), color = if (playbackState.playbackSpeed != 1f) TvColors.Primary else TvColors.TextSecondary) }
                     IconButton(onClick = onToggleMute) { Icon(if (playbackState.isMuted) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp, "Âm thanh", tint = if (playbackState.isMuted) TvColors.Error else TvColors.TextSecondary) }
-                    TextButton(onClick = onCycleSleepTimer) { Text(playbackState.sleepTimerRemainingMs?.let { formatTrackDuration(it) } ?: "Hẹn giờ", color = if (playbackState.sleepTimerRemainingMs != null) TvColors.Primary else TvColors.TextSecondary) }
+                    MobileSleepTimerButton(progressFlow, onCycleSleepTimer)
                     IconButton(onClick = onSeekForward10s) { Icon(Icons.Rounded.Forward10, "+10s", tint = TvColors.TextSecondary) }
                 }
             }
@@ -176,18 +165,51 @@ fun MobileNowPlayingScreen(
     }
 }
 
+/** Thanh tua + mốc thời gian: chỉ phần này recompose theo tiến độ, không kéo theo cả màn hình. */
 @Composable
-private fun MobileLyricsBox(resolvedLyrics: String?, currentPositionMs: Long) {
+private fun MobileSeekBar(progressFlow: StateFlow<PlaybackProgress>, isBuffering: Boolean, onSeekTo: (Long) -> Unit) {
+    val playback by progressFlow.collectAsStateWithLifecycle()
+    val duration = playback.durationMs.coerceAtLeast(1L)
+    var isDragging by remember { mutableStateOf(false) }
+    var sliderPos by remember { mutableFloatStateOf(0f) }
+    val activePos = if (isDragging) sliderPos else (playback.positionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+
+    Slider(
+        value = activePos, onValueChange = { isDragging = true; sliderPos = it },
+        onValueChangeFinished = { isDragging = false; onSeekTo((sliderPos * duration).toLong()) },
+        colors = SliderDefaults.colors(thumbColor = TvColors.FocusWhite, activeTrackColor = TvColors.FocusWhite, inactiveTrackColor = Color(0xFF444444))
+    )
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(formatTrackDuration(if (isDragging) (sliderPos * duration).toLong() else playback.positionMs), style = MaterialTheme.typography.labelMedium, color = TvColors.TextSecondary)
+        Text(if (isBuffering) "Đang nạp..." else formatTrackDuration(playback.durationMs), style = MaterialTheme.typography.labelMedium, color = TvColors.TextSecondary)
+    }
+}
+
+@Composable
+private fun MobileSleepTimerButton(progressFlow: StateFlow<PlaybackProgress>, onCycleSleepTimer: () -> Unit) {
+    val progressState = progressFlow.collectAsStateWithLifecycle()
+    val remaining by remember { derivedStateOf { progressState.value.sleepTimerRemainingMs } }
+    TextButton(onClick = onCycleSleepTimer) {
+        Text(remaining?.let { formatTrackDuration(it) } ?: "Hẹn giờ", color = if (remaining != null) TvColors.Primary else TvColors.TextSecondary)
+    }
+}
+
+@Composable
+private fun MobileLyricsBox(resolvedLyrics: String?, progressFlow: StateFlow<PlaybackProgress>) {
     Box(modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)).background(Color(0xFF1A3828)).padding(16.dp)) {
         if (resolvedLyrics.isNullOrBlank()) {
             Text("Chưa có lời bài hát.\nHãy đặt file .lrc hoặc .txt cùng tên trong thư mục Google Drive.", style = MaterialTheme.typography.bodyLarge, color = TvColors.TextSecondary, textAlign = TextAlign.Center, modifier = Modifier.align(Alignment.Center))
         } else {
             val lrcLines = remember(resolvedLyrics) { parseLrcLyrics(resolvedLyrics) }
             if (lrcLines.isNotEmpty()) {
-                val activeIdx = remember(lrcLines, currentPositionMs) {
-                    var idx = 0
-                    for (i in lrcLines.indices) if (lrcLines[i].timeMs <= currentPositionMs) idx = i else break
-                    idx
+                val progressState = progressFlow.collectAsStateWithLifecycle()
+                val activeIdx by remember(lrcLines) {
+                    derivedStateOf {
+                        val pos = progressState.value.positionMs
+                        var idx = 0
+                        for (i in lrcLines.indices) if (lrcLines[i].timeMs <= pos) idx = i else break
+                        idx
+                    }
                 }
                 val listState = rememberLazyListState()
                 LaunchedEffect(activeIdx) { runCatching { listState.animateScrollToItem((activeIdx - 2).coerceAtLeast(0)) } }
@@ -208,5 +230,5 @@ private fun MobileLyricsBox(resolvedLyrics: String?, currentPositionMs: Long) {
 @Composable
 private fun MobileNowPlayingPreview() {
     val track = Track("1", "1", "Dạ Khúc Cho Tình Nhân (Master 24-bit)", "Nhạc Vàng • FLAC", "Nhạc Vàng", null, "", 240_000L, MusicSource.GOOGLE_DRIVE, formatLabel = "FLAC")
-    MobileMusicTheme { MobileNowPlayingScreen(PlaybackState(track, listOf(track), 0, isPlaying = true, currentPositionMs = 82_000L, durationMs = 240_000L), null, setOf("1"), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}) }
+    MobileMusicTheme { MobileNowPlayingScreen(PlaybackState(track, listOf(track), 0, isPlaying = true), MutableStateFlow(PlaybackProgress(82_000L, 240_000L)), null, setOf("1"), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}) }
 }

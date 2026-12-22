@@ -55,7 +55,13 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.allowRgb565
 import com.example.tvmusic.domain.model.MusicSource
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.tvmusic.domain.model.PlaybackProgress
 import com.example.tvmusic.domain.model.PlaybackState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import com.example.tvmusic.domain.model.Track
 import com.example.tvmusic.ui.mobile.theme.MobileMusicTheme
 import com.example.tvmusic.ui.theme.TvColors
@@ -233,14 +239,13 @@ fun MobileTrackListItem(
 @Composable
 fun MobileMiniPlayerBar(
     playbackState: PlaybackState,
+    progressFlow: StateFlow<PlaybackProgress>,
     onOpenNowPlaying: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onSeekNext: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val track = playbackState.currentTrack ?: return
-    val duration = playbackState.durationMs.coerceAtLeast(1L)
-    val progress = (playbackState.currentPositionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
 
     Surface(
         modifier = modifier
@@ -297,11 +302,23 @@ fun MobileMiniPlayerBar(
                     Icon(Icons.Rounded.SkipNext, "Bài tiếp", tint = TvColors.TextSecondary)
                 }
             }
-            Box(modifier = Modifier.fillMaxWidth().height(2.dp).padding(horizontal = 8.dp).background(Color(0xFF444444))) {
-                Box(modifier = Modifier.fillMaxWidth(progress).fillMaxHeight().background(TvColors.FocusWhite))
-            }
+            MiniProgressBar(progressFlow)
         }
     }
+}
+
+/** Vẽ tiến độ ở pha draw (drawBehind) nên không gây recompose mỗi nhịp cập nhật. */
+@Composable
+private fun MiniProgressBar(progressFlow: StateFlow<PlaybackProgress>) {
+    val progressState = progressFlow.collectAsStateWithLifecycle()
+    Box(
+        modifier = Modifier.fillMaxWidth().height(2.dp).padding(horizontal = 8.dp).background(Color(0xFF444444))
+            .drawBehind {
+                val p = progressState.value
+                val fraction = (p.positionMs.toFloat() / p.durationMs.coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f)
+                drawRect(color = TvColors.FocusWhite, size = Size(size.width * fraction, size.height))
+            }
+    )
 }
 
 @Composable
@@ -375,7 +392,7 @@ private fun MobileComponentsPreview() {
     MobileMusicTheme {
         Column(modifier = Modifier.background(TvColors.Background).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             MobileTrackListItem(track = track, onClick = {}, indexLabel = "01", isPlayingNow = true, isFavorite = true, onToggleFavorite = {})
-            MobileMiniPlayerBar(PlaybackState(currentTrack = track, isPlaying = true, currentPositionMs = 80_000L, durationMs = 240_000L), {}, {}, {})
+            MobileMiniPlayerBar(PlaybackState(currentTrack = track, isPlaying = true), MutableStateFlow(PlaybackProgress(80_000L, 240_000L)), {}, {}, {})
         }
     }
 }

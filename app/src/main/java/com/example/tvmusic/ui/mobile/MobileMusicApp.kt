@@ -37,8 +37,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.tvmusic.domain.model.MusicSource
+import com.example.tvmusic.domain.model.PlaybackProgress
 import com.example.tvmusic.domain.model.PlaybackState
 import com.example.tvmusic.domain.model.Track
+import kotlinx.coroutines.flow.MutableStateFlow
 import com.example.tvmusic.player.PlaybackConnection
 import com.example.tvmusic.ui.mobile.components.MobileMiniPlayerBar
 import com.example.tvmusic.ui.mobile.screens.MobileFolderDetailRoute
@@ -99,6 +101,7 @@ fun MobileMusicApp(
                 ) {
                     MobileMiniPlayerBar(
                         playbackState = playbackState,
+                        progressFlow = playbackConnection.progress,
                         onOpenNowPlaying = { navController.navigate(ROUTE_MOBILE_PLAYER) },
                         onTogglePlayPause = playbackConnection::togglePlayPause,
                         onSeekNext = playbackConnection::seekToNext
@@ -185,7 +188,7 @@ private fun MobileMusicBottomShellPreview() {
             containerColor = TvColors.Background,
             bottomBar = {
                 Column(modifier = Modifier.background(TvColors.SurfaceElevated)) {
-                    MobileMiniPlayerBar(PlaybackState(currentTrack = track, isPlaying = true, currentPositionMs = 95_000L, durationMs = 240_000L), {}, {}, {})
+                    MobileMiniPlayerBar(PlaybackState(currentTrack = track, isPlaying = true), MutableStateFlow(PlaybackProgress(95_000L, 240_000L)), {}, {}, {})
                     NavigationBar(containerColor = TvColors.SurfaceElevated) {
                         MobileTab.entries.forEachIndexed { idx, tab ->
                             NavigationBarItem(selected = idx == 0, onClick = {}, icon = { Icon(tab.icon, null) }, label = { Text(tab.title) })

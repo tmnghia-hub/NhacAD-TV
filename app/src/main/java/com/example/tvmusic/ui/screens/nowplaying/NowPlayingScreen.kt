@@ -1,6 +1,7 @@
 package com.example.tvmusic.ui.screens.nowplaying
 
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
@@ -24,6 +25,9 @@ import com.example.tvmusic.domain.model.*
 import com.example.tvmusic.ui.components.*
 import com.example.tvmusic.ui.navigation.TvOverscan
 import com.example.tvmusic.ui.theme.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 data class LrcLine(val timeMs: Long, val text: String)
@@ -56,7 +60,7 @@ fun NowPlayingRoute(viewModel: NowPlayingViewModel = hiltViewModel()) {
     val sidecarLyrics by viewModel.sidecarLyrics.collectAsStateWithLifecycle()
 
     NowPlayingScreen(
-        playbackState = playbackState, sidecarLyrics = sidecarLyrics, favoriteIds = favoriteIds,
+        playbackState = playbackState, progressFlow = viewModel.progress, sidecarLyrics = sidecarLyrics, favoriteIds = favoriteIds,
         onTogglePlayPause = viewModel::togglePlayPause, onSeekNext = viewModel::seekToNext, onSeekPrevious = viewModel::seekToPrevious,
         onSeekForward10s = viewModel::seekForward10s, onSeekBackward10s = viewModel::seekBackward10s, onToggleShuffle = viewModel::toggleShuffle,
         onCycleRepeat = viewModel::cycleRepeatMode, onCycleSpeed = viewModel::cyclePlaybackSpeed, onToggleMute = viewModel::toggleMute,
@@ -67,7 +71,7 @@ fun NowPlayingRoute(viewModel: NowPlayingViewModel = hiltViewModel()) {
 
 @Composable
 fun NowPlayingScreen(
-    playbackState: PlaybackState, sidecarLyrics: String?, favoriteIds: Set<String>,
+    playbackState: PlaybackState, progressFlow: StateFlow<PlaybackProgress>, sidecarLyrics: String?, favoriteIds: Set<String>,
     onTogglePlayPause: () -> Unit, onSeekNext: () -> Unit, onSeekPrevious: () -> Unit,
     onSeekForward10s: () -> Unit, onSeekBackward10s: () -> Unit, onToggleShuffle: () -> Unit,
     onCycleRepeat: () -> Unit, onCycleSpeed: () -> Unit, onToggleMute: () -> Unit,
@@ -113,7 +117,7 @@ fun NowPlayingScreen(
                         }
                     }
 
-                    RightLyricsAndQueuePanel(showLyrics, resolvedLyrics, playbackState, { showLyrics = it }, onPlayQueueIndex, Modifier.weight(0.56f).fillMaxHeight())
+                    RightLyricsAndQueuePanel(showLyrics, resolvedLyrics, playbackState, progressFlow, { showLyrics = it }, onPlayQueueIndex, Modifier.weight(0.56f).fillMaxHeight())
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -124,7 +128,7 @@ fun NowPlayingScreen(
                     }
                 }
 
-                SeekableProgressBar(playbackState, onSeekBackward10s, onSeekForward10s)
+                SeekableProgressBar(playbackState.isBuffering, progressFlow, onSeekBackward10s, onSeekForward10s)
                 Spacer(modifier = Modifier.height(8.dp))
 
                 val nextIdx = if (playbackState.currentIndex >= 0 && playbackState.currentIndex + 1 < playbackState.queue.size) playbackState.currentIndex + 1 else -1
@@ -133,7 +137,7 @@ fun NowPlayingScreen(
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
                         TransportControlsRow(playbackState, currentTrack.id in favoriteIds, playPauseFocusRequester, onTogglePlayPause, onSeekNext, onSeekPrevious, onSeekForward10s, onSeekBackward10s, onToggleShuffle, onCycleRepeat, { onToggleFavorite(currentTrack) })
-                        UtilityControlsRow(playbackState.playbackSpeed, playbackState.isMuted, playbackState.sleepTimerRemainingMs, onCycleSpeed, onToggleMute, onCycleSleepTimer)
+                        UtilityControlsRow(playbackState.playbackSpeed, playbackState.isMuted, progressFlow, onCycleSpeed, onToggleMute, onCycleSleepTimer)
                     }
                     if (nextTrack != null && nextIdx >= 0) {
                         Spacer(modifier = Modifier.width(16.dp))
@@ -146,9 +150,11 @@ fun NowPlayingScreen(
 }
 
 @Composable
-private fun SeekableProgressBar(playbackState: PlaybackState, onSeekBackward10s: () -> Unit, onSeekForward10s: () -> Unit) {
-    val duration = playbackState.durationMs.coerceAtLeast(1L)
-    val progress = (playbackState.currentPositionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+private fun SeekableProgressBar(isBuffering: Boolean, progressFlow: StateFlow<PlaybackProgress>, onSeekBackward10s: () -> Unit, onSeekForward10s: () -> Unit) {
+    // Chỉ composable này đọc tiến độ mỗi 500ms, phần còn lại của màn hình không bị recompose.
+    val playback by progressFlow.collectAsStateWithLifecycle()
+    val duration = playback.durationMs.coerceAtLeast(1L)
+    val progress = (playback.positionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
     var isFocused by remember { mutableStateOf(false) }
 
     Column(
@@ -170,8 +176,8 @@ private fun SeekableProgressBar(playbackState: PlaybackState, onSeekBackward10s:
         }
         Spacer(modifier = Modifier.height(4.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(formatTrackDuration(playbackState.currentPositionMs), style = MaterialTheme.typography.labelMedium, color = TvColors.TextSecondary)
-            Text(when { isFocused -> "Bấm ◀ / ▶ để tua 10 giây"; playbackState.isBuffering -> "Đang nạp..."; else -> formatTrackDuration(playbackState.durationMs) }, style = MaterialTheme.typography.labelMedium, color = if (isFocused) TvColors.Primary else TvColors.TextSecondary)
+            Text(formatTrackDuration(playback.positionMs), style = MaterialTheme.typography.labelMedium, color = TvColors.TextSecondary)
+            Text(when { isFocused -> "Bấm ◀ / ▶ để tua 10 giây"; isBuffering -> "Đang nạp..."; else -> formatTrackDuration(playback.durationMs) }, style = MaterialTheme.typography.labelMedium, color = if (isFocused) TvColors.Primary else TvColors.TextSecondary)
         }
     }
 }
@@ -202,7 +208,9 @@ private fun TransportControlsRow(
 }
 
 @Composable
-private fun UtilityControlsRow(playbackSpeed: Float, isMuted: Boolean, sleepTimerRemainingMs: Long?, onCycleSpeed: () -> Unit, onToggleMute: () -> Unit, onCycleSleepTimer: () -> Unit) {
+private fun UtilityControlsRow(playbackSpeed: Float, isMuted: Boolean, progressFlow: StateFlow<PlaybackProgress>, onCycleSpeed: () -> Unit, onToggleMute: () -> Unit, onCycleSleepTimer: () -> Unit) {
+    val progressState = progressFlow.collectAsStateWithLifecycle()
+    val sleepTimerRemainingMs by remember { derivedStateOf { progressState.value.sleepTimerRemainingMs } }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Button(onClick = onCycleSpeed, colors = ButtonDefaults.colors(containerColor = TvColors.Surface, contentColor = if (playbackSpeed != 1.0f) TvColors.Primary else TvColors.TextSecondary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) {
             Icon(Icons.Rounded.Speed, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp))
@@ -214,7 +222,7 @@ private fun UtilityControlsRow(playbackSpeed: Float, isMuted: Boolean, sleepTime
         }
         Button(onClick = onCycleSleepTimer, colors = ButtonDefaults.colors(containerColor = TvColors.Surface, contentColor = if (sleepTimerRemainingMs != null) TvColors.Primary else TvColors.TextSecondary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) {
             Icon(Icons.Rounded.Bedtime, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp))
-            Text(if (sleepTimerRemainingMs != null) "Tắt sau ${formatTrackDuration(sleepTimerRemainingMs)}" else "Hẹn giờ", style = MaterialTheme.typography.labelLarge)
+            Text(sleepTimerRemainingMs?.let { "Tắt sau ${formatTrackDuration(it)}" } ?: "Hẹn giờ", style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -235,7 +243,7 @@ private fun UpNextMiniCard(track: Track, onClick: () -> Unit) {
 }
 
 @Composable
-private fun RightLyricsAndQueuePanel(showLyrics: Boolean, resolvedLyrics: String?, playbackState: PlaybackState, onSelectTab: (Boolean) -> Unit, onPlayQueueIndex: (Int) -> Unit, modifier: Modifier = Modifier) {
+private fun RightLyricsAndQueuePanel(showLyrics: Boolean, resolvedLyrics: String?, playbackState: PlaybackState, progressFlow: StateFlow<PlaybackProgress>, onSelectTab: (Boolean) -> Unit, onPlayQueueIndex: (Int) -> Unit, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(14.dp)
     val panelBg = if (showLyrics) Color(0xFF193527) else TvColors.Surface.copy(alpha = 0.9f)
     Column(modifier = modifier.clip(shape).background(panelBg).padding(20.dp)) {
@@ -250,10 +258,15 @@ private fun RightLyricsAndQueuePanel(showLyrics: Boolean, resolvedLyrics: String
             } else {
                 val lrcLines = remember(resolvedLyrics) { parseLrcLyrics(resolvedLyrics) }
                 if (lrcLines.isNotEmpty()) {
-                    val activeIdx = remember(lrcLines, playbackState.currentPositionMs) {
-                        val pos = playbackState.currentPositionMs; var idx = 0
-                        for (i in lrcLines.indices) if (lrcLines[i].timeMs <= pos) idx = i else break
-                        idx
+                    val progressState = progressFlow.collectAsStateWithLifecycle()
+                    // derivedStateOf: chỉ recompose khi dòng lời đang hát đổi, không phải mỗi nhịp tiến độ.
+                    val activeIdx by remember(lrcLines) {
+                        derivedStateOf {
+                            val pos = progressState.value.positionMs
+                            var idx = 0
+                            for (i in lrcLines.indices) if (lrcLines[i].timeMs <= pos) idx = i else break
+                            idx
+                        }
                     }
                     val listState = rememberLazyListState()
                     LaunchedEffect(activeIdx) { runCatching { listState.animateScrollToItem((activeIdx - 2).coerceAtLeast(0)) } }
@@ -264,7 +277,22 @@ private fun RightLyricsAndQueuePanel(showLyrics: Boolean, resolvedLyrics: String
                         }
                     }
                 } else {
-                    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { Text(resolvedLyrics, style = MaterialTheme.typography.titleLarge, color = TvColors.FocusWhite) }
+                    // Lời thường (không có mốc thời gian): cho phép cuộn bằng phím ▲/▼ của điều khiển từ xa.
+                    val scrollState = rememberScrollState()
+                    val scrollScope = rememberCoroutineScope()
+                    Column(
+                        modifier = Modifier.fillMaxSize()
+                            .onPreviewKeyEvent { event ->
+                                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                                when {
+                                    event.key == Key.DirectionDown && scrollState.canScrollForward -> { scrollScope.launch { scrollState.animateScrollBy(260f) }; true }
+                                    event.key == Key.DirectionUp && scrollState.canScrollBackward -> { scrollScope.launch { scrollState.animateScrollBy(-260f) }; true }
+                                    else -> false
+                                }
+                            }
+                            .focusable()
+                            .verticalScroll(scrollState)
+                    ) { Text(resolvedLyrics, style = MaterialTheme.typography.titleLarge, color = TvColors.FocusWhite) }
                 }
             }
         } else {
@@ -282,5 +310,5 @@ private fun RightLyricsAndQueuePanel(showLyrics: Boolean, resolvedLyrics: String
 private fun NowPlayingScreenPreview() {
     val track1 = Track("gdrive_1", "1", "Dạ Khúc Cho Tình Nhân", "Nhạc Vàng • FLAC", "Nhạc Vàng", null, "", 240_000L, MusicSource.GOOGLE_DRIVE, formatLabel = "FLAC", fileSizeBytes = 48_500_000L)
     val sampleLrc = "[00:10.00]Ngày xưa anh nói yêu em trọn đời\n[00:18.50]Dù cho giông tố phong ba chẳng rời"
-    TvMusicTheme { NowPlayingScreen(PlaybackState(track1, listOf(track1), 0, isPlaying = true, currentPositionMs = 20_000L, durationMs = 240_000L), sampleLrc, setOf("gdrive_1"), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}) }
+    TvMusicTheme { NowPlayingScreen(PlaybackState(track1, listOf(track1), 0, isPlaying = true), MutableStateFlow(PlaybackProgress(20_000L, 240_000L)), sampleLrc, setOf("gdrive_1"), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}) }
 }
