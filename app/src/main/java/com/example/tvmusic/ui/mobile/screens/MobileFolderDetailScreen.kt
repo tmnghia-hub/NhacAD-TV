@@ -70,17 +70,20 @@ fun MobileFolderDetailScreen(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
                 )
                 Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    MobileArtworkImage(uiState.coverUrl, uiState.folderName, Modifier.size(204.dp), 10.dp, 420)
-                    Spacer(Modifier.height(18.dp))
-                    Text(uiState.folderName, style = MaterialTheme.typography.headlineMedium, color = TvColors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
-                    Spacer(Modifier.height(4.dp))
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        MobileArtworkImage(uiState.coverUrl, uiState.folderName, Modifier.size(112.dp), 10.dp, 280)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(uiState.folderName, style = MaterialTheme.typography.headlineSmall, color = TvColors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Spacer(Modifier.height(4.dp))
                     val meta = buildList {
                         add("Kho Google Drive")
                         add("${uiState.tracks.size} bài hát")
                         if (uiState.formatsSummary.isNotBlank()) add(uiState.formatsSummary)
                         if (uiState.totalSizeSummary.isNotBlank()) add(uiState.totalSizeSummary)
                     }.joinToString(" • ")
-                    Text(meta, style = MaterialTheme.typography.bodyMedium, color = TvColors.TextSecondary, modifier = Modifier.fillMaxWidth())
+                            Text(meta, style = MaterialTheme.typography.bodyMedium, color = TvColors.TextSecondary)
+                        }
+                    }
                     Spacer(Modifier.height(12.dp))
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
