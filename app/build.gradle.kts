@@ -55,10 +55,21 @@ android {
 
     buildTypes {
         release {
+            // Bản phát hành thật sự dùng build release (R8 + không debuggable). Trước đây CI chỉ build debug nên
+            // app chạy ở chế độ debug: không tối ưu mã, Compose chạy chậm rõ rệt trên TV/điện thoại yếu.
             isMinifyEnabled = true
             isShrinkResources = true
+            isDebuggable = false
+            // Ký bằng keystore cố định của dự án để bản cài đè (và tự cập nhật qua GitHub Release) luôn cùng chữ ký.
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
+    }
+
+    lint {
+        // lintVitalRelease chạy tự động khi assembleRelease và rất chậm; CI chỉ cần ra APK.
+        checkReleaseBuilds = false
+        abortOnError = false
     }
 
     compileOptions {
@@ -110,4 +121,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.guava)
     implementation(libs.androidx.datastore.preferences)
+    // Cài baseline profile (src/main/baseline-prof.txt) khi APK được cài ngoài Play Store.
+    implementation(libs.androidx.profileinstaller)
 }

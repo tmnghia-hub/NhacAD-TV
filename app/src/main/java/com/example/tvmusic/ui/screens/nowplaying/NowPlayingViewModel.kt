@@ -2,6 +2,7 @@ package com.example.tvmusic.ui.screens.nowplaying
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.tvmusic.domain.model.PlaybackProgress
 import com.example.tvmusic.domain.model.PlaybackState
 import com.example.tvmusic.domain.model.Track
 import com.example.tvmusic.domain.repository.MusicRepository
@@ -24,6 +25,7 @@ class NowPlayingViewModel @Inject constructor(
 ) : ViewModel() {
 
     val playbackState: StateFlow<PlaybackState> = playbackConnection.playbackState
+    val progress: StateFlow<PlaybackProgress> = playbackConnection.progress
 
     val favoriteIds: StateFlow<Set<String>> = musicRepository.observeFavoriteIds()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
