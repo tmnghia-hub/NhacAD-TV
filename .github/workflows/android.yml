@@ -38,7 +38,8 @@ jobs:
           if [ -n "$GOOGLE_DRIVE_API_KEY" ]; then echo "googleDrive.apiKey=$GOOGLE_DRIVE_API_KEY" >> local.properties; fi
           if [ -n "$GOOGLE_DRIVE_FOLDER_ID" ]; then echo "googleDrive.folderId=$GOOGLE_DRIVE_FOLDER_ID" >> local.properties; fi
 
-      - name: Assemble Debug APK
+      # Build RELEASE (R8 + baseline profile) thay vì debug: nhanh và mượt hơn rõ rệt trên TV/điện thoại.
+      - name: Assemble Release APK
         run: |
           VER_CODE=$((100 + ${{ github.run_number }}))
           VER_NAME="1.2.$VER_CODE"
@@ -46,17 +47,24 @@ jobs:
           echo "VER_NAME=$VER_NAME" >> $GITHUB_ENV
           if [ -f ./gradlew ]; then
             chmod +x ./gradlew
-            ./gradlew assembleDebug -PappVersionCode=$VER_CODE -PappVersionName=$VER_NAME --stacktrace
+            ./gradlew assembleRelease -PappVersionCode=$VER_CODE -PappVersionName=$VER_NAME --stacktrace
           else
-            gradle assembleDebug -PappVersionCode=$VER_CODE -PappVersionName=$VER_NAME --stacktrace
+            gradle assembleRelease -PappVersionCode=$VER_CODE -PappVersionName=$VER_NAME --stacktrace
           fi
 
-      - name: Upload Debug APK Artifact
+      - name: Upload Release APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: tvmusic-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: tvmusic-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
+
+      - name: Upload R8 mapping (giải mã stacktrace khi app lỗi)
+        uses: actions/upload-artifact@v4
+        with:
+          name: r8-mapping
+          path: app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: ignore
 
       - name: Publish GitHub Release
         if: github.event_name != 'pull_request'
@@ -64,7 +72,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v$VER_NAME"
-          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          APK_PATH="app/build/outputs/apk/release/app-release.apk"
           gh release delete "$TAG" --yes 2>/dev/null || true
           gh release create "$TAG" "$APK_PATH#TVMusic-$TAG.apk" \
             --title "TV Music $TAG" \
