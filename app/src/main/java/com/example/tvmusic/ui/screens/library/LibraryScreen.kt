@@ -33,6 +33,8 @@ fun LibraryRoute(
     requestedTab: LibraryTab? = null,
     onRequestedTabConsumed: () -> Unit = {},
     onOpenFolder: (String) -> Unit = {},
+    title: String = "Thư viện của bạn",
+    visibleTabs: List<LibraryTab> = LibraryTab.entries,
     viewModel: LibraryViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -41,7 +43,7 @@ fun LibraryRoute(
         if (requestedTab != null) { viewModel.selectTab(requestedTab); onRequestedTabConsumed() }
     }
     LibraryScreen(
-        uiState = uiState, playbackState = playbackState, onSelectTab = viewModel::selectTab,
+        title = title, visibleTabs = visibleTabs, uiState = uiState, playbackState = playbackState, onSelectTab = viewModel::selectTab,
         onOpenFolder = onOpenFolder, onDriveUrlChange = viewModel::onDriveInputUrlChange,
         onDriveTitleChange = viewModel::onDriveInputTitleChange, onAddDriveLink = viewModel::addGoogleDriveLink,
         onRefreshDrive = viewModel::refreshGoogleDrive, onToggleAutoSync = viewModel::toggleAutoSync,
@@ -57,7 +59,8 @@ fun LibraryScreen(
     onAddDriveLink: () -> Unit, onRefreshDrive: () -> Unit, onToggleAutoSync: () -> Unit,
     onRemoveDriveEntry: (String) -> Unit, onSaveDriveApiKey: (String) -> Unit,
     onPlayAll: (List<Track>) -> Unit, onTrackClick: (Track, List<Track>) -> Unit,
-    onToggleFavorite: (Track) -> Unit, modifier: Modifier = Modifier
+    onToggleFavorite: (Track) -> Unit, modifier: Modifier = Modifier,
+    title: String = "Thư viện của bạn", visibleTabs: List<LibraryTab> = LibraryTab.entries
 ) {
     val firstTabFocusRequester = remember { FocusRequester() }
     val favoriteIds = remember(uiState.favorites) { uiState.favorites.map { it.id }.toSet() }
@@ -65,7 +68,7 @@ fun LibraryScreen(
 
     Column(modifier = modifier.fillMaxSize().background(TvAmbientBackgroundBrush).padding(vertical = TvOverscan.Vertical)) {
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = TvOverscan.Horizontal), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Thư viện của bạn", style = MaterialTheme.typography.headlineLarge, color = TvColors.TextPrimary)
+            Text(title, style = MaterialTheme.typography.headlineLarge, color = TvColors.TextPrimary)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Button(onClick = onToggleAutoSync, colors = ButtonDefaults.colors(containerColor = TvColors.Surface, contentColor = if (uiState.autoSyncEnabled) TvColors.Primary else TvColors.TextSecondary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) {
                     Icon(Icons.Rounded.Sync, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
@@ -86,7 +89,7 @@ fun LibraryScreen(
         }
         Spacer(modifier = Modifier.height(14.dp))
         LazyRow(modifier = Modifier.fillMaxWidth().focusRestorer(), contentPadding = PaddingValues(horizontal = TvOverscan.Horizontal), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            itemsIndexed(LibraryTab.entries, key = { _, tab -> tab.name }) { index, tab ->
+            itemsIndexed(visibleTabs, key = { _, tab -> tab.name }) { index, tab ->
                 TvFilterPill(tab.title, uiState.selectedTab == tab, { onSelectTab(tab) }, if (index == 0) Modifier.focusRequester(firstTabFocusRequester) else Modifier)
             }
         }
