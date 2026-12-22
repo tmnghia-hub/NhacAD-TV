@@ -19,7 +19,8 @@ data class PlaybackState(
     val isMuted: Boolean = false,
     val embeddedArtwork: ByteArray? = null,
     val embeddedLyrics: String? = null,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val nextIndex: Int = -1
 )
 
 /**

@@ -88,7 +88,7 @@ fun MobileNowPlayingScreen(
                 when (page) {
                     0 -> Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
                         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            MobileArtworkImage(currentTrack.artworkUrl, currentTrack.title, Modifier.fillMaxWidth(0.88f).aspectRatio(1f), 12.dp, 512, embeddedArtwork = playbackState.embeddedArtwork)
+                            MobileArtworkImage(currentTrack.artworkUrl, currentTrack.title, Modifier.fillMaxWidth(0.78f).aspectRatio(1f), 12.dp, 512, embeddedArtwork = playbackState.embeddedArtwork)
                         }
                         Spacer(Modifier.height(22.dp))
                         val isFav = currentTrack.id in favoriteIds
@@ -139,7 +139,7 @@ fun MobileNowPlayingScreen(
                 }
             }
 
-            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 14.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 8.dp, bottom = 28.dp)) {
                 MobileSeekBar(progressFlow = progressFlow, isBuffering = playbackState.isBuffering, onSeekTo = onSeekTo)
                 Spacer(Modifier.height(10.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -160,6 +160,21 @@ fun MobileNowPlayingScreen(
                     IconButton(onClick = onToggleMute) { Icon(if (playbackState.isMuted) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp, "Âm thanh", tint = if (playbackState.isMuted) TvColors.Error else TvColors.TextSecondary) }
                     MobileSleepTimerButton(progressFlow, onCycleSleepTimer)
                     IconButton(onClick = onSeekForward10s) { Icon(Icons.Rounded.Forward10, "+10s", tint = TvColors.TextSecondary) }
+                }
+                // Bài kế tiếp (đúng cả khi đang trộn bài); chạm để phát ngay
+                playbackState.queue.getOrNull(playbackState.nextIndex)?.let { next ->
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(TvColors.SurfaceVariant)
+                            .clickable { onPlayQueueIndex(playbackState.nextIndex) }.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("TIẾP THEO", style = MaterialTheme.typography.labelSmall, color = TvColors.Primary)
+                            Text("${next.title} · ${next.artist}", style = MaterialTheme.typography.bodyMedium, color = TvColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Icon(Icons.Rounded.ChevronRight, "Phát bài tiếp theo", tint = TvColors.TextSecondary)
+                    }
                 }
             }
         }
