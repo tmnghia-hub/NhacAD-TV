@@ -7,7 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -37,8 +38,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.tvmusic.domain.model.MusicSource
+import com.example.tvmusic.domain.model.PlaybackProgress
 import com.example.tvmusic.domain.model.PlaybackState
 import com.example.tvmusic.domain.model.Track
+import kotlinx.coroutines.flow.MutableStateFlow
 import com.example.tvmusic.player.PlaybackConnection
 import com.example.tvmusic.ui.mobile.components.MobileMiniPlayerBar
 import com.example.tvmusic.ui.mobile.screens.MobileFolderDetailRoute
@@ -54,7 +57,8 @@ import com.example.tvmusic.ui.theme.TvColors
 private enum class MobileTab(val route: String, val title: String, val icon: ImageVector) {
     HOME("m_home", "Trang chủ", Icons.Rounded.Home),
     SEARCH("m_search", "Tìm kiếm", Icons.Rounded.Search),
-    LIBRARY("m_library", "Thư viện", Icons.Rounded.LibraryMusic)
+    FOLDERS("m_folders", "Thư mục", Icons.Rounded.Folder),
+    FAVORITES("m_favorites", "Yêu thích", Icons.Rounded.Favorite)
 }
 
 private const val ROUTE_MOBILE_FOLDER = "m_folder/{folderArg}"
@@ -99,6 +103,7 @@ fun MobileMusicApp(
                 ) {
                     MobileMiniPlayerBar(
                         playbackState = playbackState,
+                        progressFlow = playbackConnection.progress,
                         onOpenNowPlaying = { navController.navigate(ROUTE_MOBILE_PLAYER) },
                         onTogglePlayPause = playbackConnection::togglePlayPause,
                         onSeekNext = playbackConnection::seekToNext
@@ -109,7 +114,7 @@ fun MobileMusicApp(
                     ) {
                         MobileTab.entries.forEach { tab ->
                             val selected = currentRoute == tab.route ||
-                                (tab == MobileTab.LIBRARY && currentRoute == ROUTE_MOBILE_FOLDER)
+                                (tab == MobileTab.FOLDERS && currentRoute == ROUTE_MOBILE_FOLDER)
                             NavigationBarItem(
                                 selected = selected,
                                 onClick = { navigateTab(tab.route) },
@@ -146,17 +151,27 @@ fun MobileMusicApp(
                         onOpenNowPlaying = { navController.navigate(ROUTE_MOBILE_PLAYER) },
                         onOpenGoogleDrive = {
                             requestedTab = LibraryTab.GOOGLE_DRIVE
-                            navigateTab(MobileTab.LIBRARY.route)
+                            navigateTab(MobileTab.FOLDERS.route)
                         },
                         onOpenFolder = ::openFolder
                     )
                 }
                 composable(MobileTab.SEARCH.route) { MobileSearchRoute() }
-                composable(MobileTab.LIBRARY.route) {
+                composable(MobileTab.FOLDERS.route) {
                     MobileLibraryRoute(
                         requestedTab = requestedTab,
                         onRequestedTabConsumed = { requestedTab = null },
-                        onOpenFolder = ::openFolder
+                        onOpenFolder = ::openFolder,
+                        title = "Thư mục",
+                        visibleTabs = listOf(LibraryTab.FOLDERS, LibraryTab.GOOGLE_DRIVE)
+                    )
+                }
+                composable(MobileTab.FAVORITES.route) {
+                    MobileLibraryRoute(
+                        requestedTab = LibraryTab.FAVORITES,
+                        onOpenFolder = ::openFolder,
+                        title = "Yêu thích",
+                        visibleTabs = listOf(LibraryTab.FAVORITES, LibraryTab.RECENT)
                     )
                 }
                 composable(
@@ -185,7 +200,7 @@ private fun MobileMusicBottomShellPreview() {
             containerColor = TvColors.Background,
             bottomBar = {
                 Column(modifier = Modifier.background(TvColors.SurfaceElevated)) {
-                    MobileMiniPlayerBar(PlaybackState(currentTrack = track, isPlaying = true, currentPositionMs = 95_000L, durationMs = 240_000L), {}, {}, {})
+                    MobileMiniPlayerBar(PlaybackState(currentTrack = track, isPlaying = true), MutableStateFlow(PlaybackProgress(95_000L, 240_000L)), {}, {}, {})
                     NavigationBar(containerColor = TvColors.SurfaceElevated) {
                         MobileTab.entries.forEachIndexed { idx, tab ->
                             NavigationBarItem(selected = idx == 0, onClick = {}, icon = { Icon(tab.icon, null) }, label = { Text(tab.title) })

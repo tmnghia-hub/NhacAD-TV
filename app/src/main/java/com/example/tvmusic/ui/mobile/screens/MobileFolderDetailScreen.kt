@@ -55,7 +55,7 @@ fun MobileFolderDetailScreen(
     onBack: () -> Unit, onPlayAll: () -> Unit, onPlayShuffled: () -> Unit, onSyncFolder: () -> Unit,
     onTrackClick: (Track) -> Unit, onToggleFavorite: (Track) -> Unit, modifier: Modifier = Modifier
 ) {
-    val headerBrush = Brush.verticalGradient(listOf(Color(0xFF234734), TvColors.Background))
+    val headerBrush = Brush.verticalGradient(listOf(Color(0xFF443219), TvColors.Background))
 
     LazyColumn(
         modifier = modifier.fillMaxSize().background(TvColors.Background),
