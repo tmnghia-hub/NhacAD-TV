@@ -254,7 +254,7 @@ private fun RightLyricsAndQueuePanel(showLyrics: Boolean, resolvedLyrics: String
         Spacer(modifier = Modifier.height(14.dp))
         if (showLyrics) {
             if (resolvedLyrics.isNullOrBlank()) {
-                TvEmptyState("Chưa có lời bài hát", "Đặt file .lrc hoặc .txt cùng tên trong thư mục Google Drive, hoặc dùng file có nhúng sẵn lời.")
+                com.example.tvmusic.ui.lyrics.LyricsFinder(playbackState.currentTrack)
             } else {
                 val lrcLines = remember(resolvedLyrics) { parseLrcLyrics(resolvedLyrics) }
                 if (lrcLines.isNotEmpty()) {

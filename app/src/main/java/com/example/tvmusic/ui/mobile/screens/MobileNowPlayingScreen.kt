@@ -116,7 +116,7 @@ fun MobileNowPlayingScreen(
                             }
                         }
                     }
-                    1 -> MobileLyricsBox(resolvedLyrics = resolvedLyrics, progressFlow = progressFlow)
+                    1 -> MobileLyricsBox(resolvedLyrics = resolvedLyrics, progressFlow = progressFlow, track = playbackState.currentTrack)
                     else -> LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         itemsIndexed(playbackState.queue, key = { idx, item -> "${idx}_${item.id}" }) { index, track ->
                             MobileTrackListItem(track, { onPlayQueueIndex(index) }, indexLabel = (index + 1).toString().padStart(2, '0'), isPlayingNow = index == playbackState.currentIndex)
@@ -211,10 +211,10 @@ private fun MobileSleepTimerButton(progressFlow: StateFlow<PlaybackProgress>, on
 }
 
 @Composable
-private fun MobileLyricsBox(resolvedLyrics: String?, progressFlow: StateFlow<PlaybackProgress>) {
+private fun MobileLyricsBox(resolvedLyrics: String?, progressFlow: StateFlow<PlaybackProgress>, track: Track?) {
     Box(modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)).background(Color(0xFF2A2218)).padding(16.dp)) {
         if (resolvedLyrics.isNullOrBlank()) {
-            Text("Chưa có lời bài hát.\nHãy đặt file .lrc hoặc .txt cùng tên trong thư mục Google Drive.", style = MaterialTheme.typography.bodyLarge, color = TvColors.TextSecondary, textAlign = TextAlign.Center, modifier = Modifier.align(Alignment.Center))
+            com.example.tvmusic.ui.lyrics.LyricsFinder(track)
         } else {
             val lrcLines = remember(resolvedLyrics) { parseLrcLyrics(resolvedLyrics) }
             if (lrcLines.isNotEmpty()) {
