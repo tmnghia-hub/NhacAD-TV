@@ -121,7 +121,7 @@ fun TvMusicApp(
                         onOpenNowPlaying = { navigateTo(TvMusicDestination.NOW_PLAYING) }
                     )
                 }
-                composable(TvMusicDestination.NOW_PLAYING.route) { NowPlayingRoute() }
+                composable(TvMusicDestination.NOW_PLAYING.route) { NowPlayingRoute(onOpenAlbum = ::openFolderDetail) }
             }
             val track = playbackState.currentTrack
             if (track != null && currentRoute != TvMusicDestination.NOW_PLAYING.route) {

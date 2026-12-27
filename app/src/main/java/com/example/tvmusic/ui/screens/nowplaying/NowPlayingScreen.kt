@@ -54,7 +54,7 @@ fun parseLrcLyrics(raw: String): List<LrcLine> {
 }
 
 @Composable
-fun NowPlayingRoute(viewModel: NowPlayingViewModel = hiltViewModel()) {
+fun NowPlayingRoute(onOpenAlbum: (String) -> Unit = {}, viewModel: NowPlayingViewModel = hiltViewModel()) {
     val playbackState by viewModel.playbackState.collectAsStateWithLifecycle()
     val favoriteIds by viewModel.favoriteIds.collectAsStateWithLifecycle()
     val sidecarLyrics by viewModel.sidecarLyrics.collectAsStateWithLifecycle()
@@ -65,7 +65,7 @@ fun NowPlayingRoute(viewModel: NowPlayingViewModel = hiltViewModel()) {
         onSeekForward10s = viewModel::seekForward10s, onSeekBackward10s = viewModel::seekBackward10s, onToggleShuffle = viewModel::toggleShuffle,
         onCycleRepeat = viewModel::cycleRepeatMode, onCycleSpeed = viewModel::cyclePlaybackSpeed, onToggleMute = viewModel::toggleMute,
         onCycleSleepTimer = viewModel::cycleSleepTimer, onToggleFavorite = viewModel::toggleFavorite, onPlayQueueIndex = viewModel::playFromQueue,
-        onClearError = viewModel::clearError
+        onClearError = viewModel::clearError, onOpenAlbum = onOpenAlbum
     )
 }
 
@@ -76,7 +76,7 @@ fun NowPlayingScreen(
     onSeekForward10s: () -> Unit, onSeekBackward10s: () -> Unit, onToggleShuffle: () -> Unit,
     onCycleRepeat: () -> Unit, onCycleSpeed: () -> Unit, onToggleMute: () -> Unit,
     onCycleSleepTimer: () -> Unit, onToggleFavorite: (Track) -> Unit, onPlayQueueIndex: (Int) -> Unit,
-    onClearError: () -> Unit, modifier: Modifier = Modifier
+    onClearError: () -> Unit, onOpenAlbum: (String) -> Unit = {}, modifier: Modifier = Modifier
 ) {
     val currentTrack = playbackState.currentTrack
     val resolvedLyrics = playbackState.embeddedLyrics?.takeIf { it.isNotBlank() }
@@ -112,8 +112,8 @@ fun NowPlayingScreen(
                             currentTrack.formatLabel?.let(::add)
                             currentTrack.fileSizeBytes?.let { add(String.format(Locale.US, "%.1f MB", it / (1024.0 * 1024.0))) }
                         }.joinToString(" • ")
-                        Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(TvColors.SurfaceVariant).padding(horizontal = 12.dp, vertical = 5.dp)) {
-                            Text(formatInfo, style = MaterialTheme.typography.labelLarge, color = TvColors.Primary)
+                        Button(onClick = { onOpenAlbum(currentTrack.album.ifBlank { "Google Drive" }) }) {
+                            Text("$formatInfo  ›  Xem album", style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
 

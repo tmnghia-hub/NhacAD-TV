@@ -184,7 +184,7 @@ fun MobileMusicApp(
                     )
                 }
                 composable(ROUTE_MOBILE_PLAYER) {
-                    MobileNowPlayingRoute(onBack = { navController.popBackStack() })
+                    MobileNowPlayingRoute(onBack = { navController.popBackStack() }, onOpenAlbum = ::openFolder)
                 }
             }
         }

@@ -34,7 +34,7 @@ import kotlinx.coroutines.flow.StateFlow
 import java.util.Locale
 
 @Composable
-fun MobileNowPlayingRoute(onBack: () -> Unit, viewModel: NowPlayingViewModel = hiltViewModel()) {
+fun MobileNowPlayingRoute(onBack: () -> Unit, onOpenAlbum: (String) -> Unit = {}, viewModel: NowPlayingViewModel = hiltViewModel()) {
     val playbackState by viewModel.playbackState.collectAsStateWithLifecycle()
     val favoriteIds by viewModel.favoriteIds.collectAsStateWithLifecycle()
     val sidecarLyrics by viewModel.sidecarLyrics.collectAsStateWithLifecycle()
@@ -45,7 +45,7 @@ fun MobileNowPlayingRoute(onBack: () -> Unit, viewModel: NowPlayingViewModel = h
         onSeekPrevious = viewModel::seekToPrevious, onSeekForward10s = viewModel::seekForward10s, onSeekBackward10s = viewModel::seekBackward10s,
         onToggleShuffle = viewModel::toggleShuffle, onCycleRepeat = viewModel::cycleRepeatMode, onCycleSpeed = viewModel::cyclePlaybackSpeed,
         onToggleMute = viewModel::toggleMute, onCycleSleepTimer = viewModel::cycleSleepTimer, onToggleFavorite = viewModel::toggleFavorite,
-        onPlayQueueIndex = viewModel::playFromQueue, onClearError = viewModel::clearError
+        onPlayQueueIndex = viewModel::playFromQueue, onClearError = viewModel::clearError, onOpenAlbum = onOpenAlbum
     )
 }
 
@@ -56,7 +56,7 @@ fun MobileNowPlayingScreen(
     onTogglePlayPause: () -> Unit, onSeekTo: (Long) -> Unit, onSeekNext: () -> Unit, onSeekPrevious: () -> Unit,
     onSeekForward10s: () -> Unit, onSeekBackward10s: () -> Unit, onToggleShuffle: () -> Unit, onCycleRepeat: () -> Unit,
     onCycleSpeed: () -> Unit, onToggleMute: () -> Unit, onCycleSleepTimer: () -> Unit,
-    onToggleFavorite: (Track) -> Unit, onPlayQueueIndex: (Int) -> Unit, onClearError: () -> Unit, modifier: Modifier = Modifier
+    onToggleFavorite: (Track) -> Unit, onPlayQueueIndex: (Int) -> Unit, onClearError: () -> Unit, onOpenAlbum: (String) -> Unit = {}, modifier: Modifier = Modifier
 ) {
     val currentTrack = playbackState.currentTrack
     val resolvedLyrics = playbackState.embeddedLyrics?.takeIf { it.isNotBlank() }
@@ -71,8 +71,8 @@ fun MobileNowPlayingScreen(
     Column(modifier = modifier.fillMaxSize().background(bgBrush)) {
         TopAppBar(
             title = {
-                Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("ĐANG PHÁT TỪ THƯ MỤC", style = MaterialTheme.typography.labelMedium, color = TvColors.TextSecondary)
+                Column(modifier = Modifier.fillMaxWidth().clickable(enabled = currentTrack != null) { onOpenAlbum(currentTrack?.album.orEmpty().ifBlank { "Google Drive" }) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("ALBUM · CHẠM ĐỂ XEM ›", style = MaterialTheme.typography.labelMedium, color = TvColors.TextSecondary)
                     Text(currentTrack?.album?.ifBlank { "Google Drive" } ?: "Kho nhạc", style = MaterialTheme.typography.labelLarge, color = TvColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             },
