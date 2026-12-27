@@ -98,10 +98,9 @@ class MusicPlaybackService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        val currentPlayer = mediaSession?.player
-        if (currentPlayer == null || !currentPlayer.playWhenReady || currentPlayer.mediaItemCount == 0 || currentPlayer.playbackState == Player.STATE_ENDED) {
-            stopSelf()
-        }
+        // Người dùng vuốt đóng app: dừng nhạc và tắt dịch vụ
+        mediaSession?.player?.run { pause(); stop() }
+        stopSelf()
         super.onTaskRemoved(rootIntent)
     }
 

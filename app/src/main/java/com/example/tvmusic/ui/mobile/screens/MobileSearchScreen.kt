@@ -125,72 +125,15 @@ fun MobileSearchScreen(
     )
 
     Column(modifier = modifier.fillMaxSize().padding(top = 12.dp)) {
-        // Header + Nút Sắp xếp & Phát tất cả
+        // Chỉ một ô tìm kiếm
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Tìm kiếm",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = TvColors.TextPrimary
-                    )
-                    Text(
-                        text = "${uiState.results.size} / ${uiState.totalDriveCount} bài hát",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = TvColors.TextSecondary
-                    )
-                }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedButton(
-                        onClick = onCycleSortMode,
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = TvColors.Secondary)
-                    ) {
-                        Icon(Icons.Rounded.Sort, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = uiState.sortMode.title,
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    if (uiState.results.isNotEmpty()) {
-                        Button(
-                            onClick = {
-                                keyboardController?.hide()
-                                onPlayAll()
-                            },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = TvColors.Primary,
-                                contentColor = TvColors.OnPrimary
-                            )
-                        ) {
-                            Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Phát hết", style = MaterialTheme.typography.labelMedium, maxLines = 1)
-                        }
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(10.dp))
-
             OutlinedTextField(
                 value = uiState.query,
                 onValueChange = onQueryChange,
                 singleLine = true,
                 placeholder = {
                     Text(
-                        text = "Gõ không dấu đều được (vd: diem xua flac)...",
+                        text = "Tìm bài hát",
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -229,188 +172,11 @@ fun MobileSearchScreen(
 
         Spacer(Modifier.height(8.dp))
 
-        // Hàng Phạm vi tìm kiếm cố định để chuyển nhanh
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            items(SearchScope.entries, key = { it.name }) { sc ->
-                FilterChip(
-                    selected = uiState.scope == sc,
-                    onClick = { onSelectScope(sc) },
-                    label = { Text(sc.title, maxLines = 1) },
-                    colors = chipColors
-                )
-            }
-            if (uiState.hasActiveFilters) {
-                item(key = "reset_filters") {
-                    TextButton(onClick = onClearAllFilters) {
-                        Icon(Icons.Rounded.Clear, null, modifier = Modifier.size(16.dp), tint = TvColors.Error)
-                        Spacer(Modifier.width(4.dp))
-                        Text("Xóa lọc", color = TvColors.Error, style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-            }
-        }
-
-        Spacer(Modifier.height(4.dp))
-
-        // Vùng cuộn: Thư mục, Định dạng, Lịch sử, Gợi ý & Kết quả
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Lọc theo Thư mục Drive (nếu có > 1 thư mục)
-            if (uiState.availableFolders.size > 1) {
-                item(key = "row_folders") {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        item(key = "folder_all") {
-                            FilterChip(
-                                selected = uiState.folderFilter == null,
-                                onClick = { onSelectFolderFilter(null) },
-                                leadingIcon = { Icon(Icons.Rounded.Folder, null, modifier = Modifier.size(16.dp)) },
-                                label = { Text("Mọi thư mục", maxLines = 1) },
-                                colors = chipColors
-                            )
-                        }
-                        items(uiState.availableFolders, key = { "fld_$it" }) { folder ->
-                            FilterChip(
-                                selected = uiState.folderFilter == folder,
-                                onClick = {
-                                    onSelectFolderFilter(if (uiState.folderFilter == folder) null else folder)
-                                },
-                                label = { Text(folder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                colors = chipColors
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Lọc theo Định dạng (FLAC, WAV, MP3...)
-            if (uiState.availableFormats.isNotEmpty()) {
-                item(key = "row_formats") {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        item(key = "fmt_all") {
-                            FilterChip(
-                                selected = uiState.formatFilter == null,
-                                onClick = { onSelectFormatFilter(null) },
-                                leadingIcon = { Icon(Icons.Rounded.MusicNote, null, modifier = Modifier.size(16.dp)) },
-                                label = { Text("Mọi định dạng", maxLines = 1) },
-                                colors = chipColors
-                            )
-                        }
-                        items(uiState.availableFormats, key = { "fmt_$it" }) { fmt ->
-                            FilterChip(
-                                selected = uiState.formatFilter == fmt,
-                                onClick = {
-                                    onSelectFormatFilter(if (uiState.formatFilter == fmt) null else fmt)
-                                },
-                                label = { Text(fmt, maxLines = 1) },
-                                colors = chipColors
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Lịch sử tìm kiếm & Gợi ý nhanh 1 chạm
-            val filteredSuggestions = uiState.quickSuggestions.filter { s ->
-                uiState.searchHistory.none { it.equals(s, ignoreCase = true) }
-            }
-            if (uiState.searchHistory.isNotEmpty() || filteredSuggestions.isNotEmpty()) {
-                item(key = "row_history_suggestions") {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (uiState.searchHistory.isNotEmpty()) {
-                            item(key = "clear_history") {
-                                IconButton(
-                                    onClick = onClearHistory,
-                                    modifier = Modifier.size(36.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.DeleteSweep,
-                                        contentDescription = "Xóa lịch sử tìm kiếm",
-                                        tint = TvColors.TextSecondary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                            }
-                            items(uiState.searchHistory, key = { "hist_$it" }) { kw ->
-                                FilterChip(
-                                    selected = uiState.query.equals(kw, ignoreCase = true),
-                                    onClick = {
-                                        keyboardController?.hide()
-                                        onApplyQuickQuery(kw)
-                                    },
-                                    leadingIcon = {
-                                        Icon(Icons.Rounded.History, null, modifier = Modifier.size(16.dp))
-                                    },
-                                    trailingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Close,
-                                            contentDescription = "Xóa $kw",
-                                            modifier = Modifier
-                                                .size(16.dp)
-                                                .clickable { onRemoveHistoryItem(kw) }
-                                        )
-                                    },
-                                    label = { Text(kw, maxLines = 1) },
-                                    colors = chipColors
-                                )
-                            }
-                        }
-                        items(filteredSuggestions, key = { "sug_$it" }) { kw ->
-                            FilterChip(
-                                selected = uiState.query.equals(kw, ignoreCase = true),
-                                onClick = {
-                                    keyboardController?.hide()
-                                    onApplyQuickQuery(kw)
-                                },
-                                label = { Text("# $kw", maxLines = 1) },
-                                colors = chipColors
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (uiState.query.isBlank() && uiState.folderFilter == null && uiState.availableFolders.isNotEmpty()) {
-                item(key = "browse_folders") {
-                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Duyệt thư mục", style = MaterialTheme.typography.titleMedium, color = TvColors.TextPrimary)
-                        uiState.availableFolders.take(6).chunked(2).forEach { pair ->
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                pair.forEach { folder ->
-                                    Box(
-                                        modifier = Modifier.weight(1f).height(72.dp)
-                                            .background(TvColors.SurfaceVariant, RoundedCornerShape(12.dp))
-                                            .clickable { onSelectFolderFilter(folder) }.padding(12.dp),
-                                        contentAlignment = Alignment.BottomStart
-                                    ) {
-                                        Text(folder, style = MaterialTheme.typography.titleSmall, color = TvColors.TextPrimary, maxLines = 2)
-                                    }
-                                }
-                                if (pair.size == 1) Spacer(Modifier.weight(1f))
-                            }
-                        }
-                    }
-                }
-            }
-
             // Danh sách kết quả hoặc trạng thái trống
             if (uiState.results.isEmpty()) {
                 item(key = "empty_state") {
@@ -420,16 +186,7 @@ fun MobileSearchScreen(
                             .padding(horizontal = 32.dp, vertical = 48.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = if (uiState.totalDriveCount == 0) {
-                                "Kho Google Drive đang trống.\nHãy vào mục Kho Drive để dán link thư mục nhạc."
-                            } else {
-                                "Không tìm thấy bài hát phù hợp.\nThử gõ từ khóa không dấu ngắn gọn hơn hoặc bấm Xóa lọc."
-                            },
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = TvColors.TextSecondary,
-                            textAlign = TextAlign.Center
-                        )
+                        Text("Không tìm thấy", style = MaterialTheme.typography.bodyLarge, color = TvColors.TextSecondary)
                     }
                 }
             } else {
