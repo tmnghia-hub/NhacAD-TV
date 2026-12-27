@@ -434,7 +434,8 @@ class PlaybackConnection @Inject constructor(
                 repeatMode = repeatMode,
                 playbackSpeed = controller.playbackParameters.speed,
                 embeddedArtwork = embeddedArtworkBytes,
-                embeddedLyrics = embeddedLyricsText
+                embeddedLyrics = embeddedLyricsText,
+                nextIndex = controller.nextMediaItemIndex
             )
         }
         publishProgress()

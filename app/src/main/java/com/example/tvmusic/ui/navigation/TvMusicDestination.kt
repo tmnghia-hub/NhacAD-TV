@@ -3,7 +3,8 @@ package com.example.tvmusic.ui.navigation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -22,10 +23,15 @@ enum class TvMusicDestination(
         title = "Tìm kiếm",
         icon = Icons.Rounded.Search
     ),
-    LIBRARY(
-        route = "library",
-        title = "Thư viện",
-        icon = Icons.Rounded.LibraryMusic
+    FOLDERS(
+        route = "folders",
+        title = "Thư mục",
+        icon = Icons.Rounded.Folder
+    ),
+    FAVORITES(
+        route = "favorites",
+        title = "Yêu thích",
+        icon = Icons.Rounded.Favorite
     ),
     NOW_PLAYING(
         route = "now_playing",

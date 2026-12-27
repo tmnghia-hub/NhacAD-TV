@@ -39,6 +39,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Đăng ký trước setContent nên chỉ chạy khi điều hướng không còn màn nào để lùi: thoát app và tắt nhạc
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                playbackConnection.pause()
+                finish()
+            }
+        })
         val isTv = isAndroidTvDevice()
         requestedOrientation = if (isTv) {
             ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE

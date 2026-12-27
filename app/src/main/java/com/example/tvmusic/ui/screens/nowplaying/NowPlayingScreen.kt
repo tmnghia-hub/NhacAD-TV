@@ -92,7 +92,7 @@ fun NowPlayingScreen(
         if (currentTrack != null && !hasRequestedInitialFocus) { hasRequestedInitialFocus = true; runCatching { playPauseFocusRequester.requestFocus() } }
     }
 
-    val immersiveBg = Brush.radialGradient(colors = listOf(Color(0xFF213C2E), TvColors.BackgroundGradientEnd))
+    val immersiveBg = Brush.radialGradient(colors = listOf(Color(0xFF3A2C18), TvColors.BackgroundGradientEnd))
 
     Box(modifier = modifier.fillMaxSize().background(immersiveBg).padding(horizontal = TvOverscan.Horizontal, vertical = TvOverscan.Vertical)) {
         if (currentTrack == null) {
@@ -254,7 +254,7 @@ private fun RightLyricsAndQueuePanel(showLyrics: Boolean, resolvedLyrics: String
         Spacer(modifier = Modifier.height(14.dp))
         if (showLyrics) {
             if (resolvedLyrics.isNullOrBlank()) {
-                TvEmptyState("Chưa có lời bài hát", "Đặt file .lrc hoặc .txt cùng tên trong thư mục Google Drive, hoặc dùng file có nhúng sẵn lời.")
+                com.example.tvmusic.ui.lyrics.LyricsFinder(playbackState.currentTrack)
             } else {
                 val lrcLines = remember(resolvedLyrics) { parseLrcLyrics(resolvedLyrics) }
                 if (lrcLines.isNotEmpty()) {

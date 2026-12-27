@@ -269,7 +269,7 @@ private fun HomeHeader(
 private fun HeroSpotlightCard(track: Track, isPlayingNow: Boolean, embeddedArtwork: ByteArray?, onPlayClick: () -> Unit, onOpenFolderClick: () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = TvOverscan.Horizontal).clip(shape).background(Brush.horizontalGradient(listOf(Color(0xFF213C2E), TvColors.Surface))).padding(20.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = TvOverscan.Horizontal).clip(shape).background(Brush.horizontalGradient(listOf(Color(0xFF3A2C18), TvColors.Surface))).padding(20.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(22.dp)
     ) {
         TvArtworkImage(track.artworkUrl, track.title, false, Modifier.size(116.dp), 10.dp, 240, source = track.source, bottomRightLabel = track.formatLabel, embeddedArtwork = embeddedArtwork)

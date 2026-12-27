@@ -1,5 +1,7 @@
 package com.example.tvmusic.ui.screens.nowplaying
 
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.tvmusic.domain.model.PlaybackProgress
@@ -21,7 +23,8 @@ import javax.inject.Inject
 @HiltViewModel
 class NowPlayingViewModel @Inject constructor(
     private val playbackConnection: PlaybackConnection,
-    private val musicRepository: MusicRepository
+    private val musicRepository: MusicRepository,
+    private val lyricsStore: com.example.tvmusic.data.local.LyricsStore
 ) : ViewModel() {
 
     val playbackState: StateFlow<PlaybackState> = playbackConnection.playbackState
@@ -35,13 +38,12 @@ class NowPlayingViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            playbackState
-                .map { it.currentTrack }
-                .distinctUntilChangedBy { it?.id }
-                .collect { track ->
-                    _sidecarLyrics.value = if (track != null) {
-                        musicRepository.getTrackLyrics(track)
-                    } else null
+            val tracks = playbackState.map { it.currentTrack }.distinctUntilChangedBy { it?.id }
+            kotlinx.coroutines.flow.combine(tracks, lyricsStore.saved) { track, saved -> track to saved[track?.id] }
+                .distinctUntilChanged()
+                .collectLatest { (track, local) ->
+                    _sidecarLyrics.value = local
+                    if (local == null && track != null) _sidecarLyrics.value = musicRepository.getTrackLyrics(track)
                 }
         }
     }

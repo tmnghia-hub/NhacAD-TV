@@ -49,7 +49,7 @@ fun FolderDetailScreen(
 ) {
     val playFocusRequester = remember { FocusRequester() }
     LaunchedEffect(uiState.tracks.isNotEmpty()) { if (uiState.tracks.isNotEmpty()) runCatching { playFocusRequester.requestFocus() } }
-    val albumBg = Brush.radialGradient(colors = listOf(Color(0xFF234734), TvColors.Background))
+    val albumBg = Brush.radialGradient(colors = listOf(Color(0xFF443219), TvColors.Background))
 
     Box(modifier = modifier.fillMaxSize().background(albumBg).padding(horizontal = TvOverscan.Horizontal, vertical = TvOverscan.Vertical)) {
         if (uiState.tracks.isEmpty()) {

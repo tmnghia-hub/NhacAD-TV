@@ -32,7 +32,8 @@ class GoogleDriveDataSource @Inject constructor(
     private val idParamRegex = Regex("""[?&]id=([A-Za-z0-9_-]{10,})""")
     private val rawIdRegex = Regex("""^[A-Za-z0-9_-]{18,}$""")
 
-    private val maxTracksPerEntry = 1500
+    private val maxTracksPerEntry = 5000
+    private val maxDepth = 6
     private val scanSemaphore = Semaphore(6)
 
     private data class DriveNode(
@@ -115,6 +116,10 @@ class GoogleDriveDataSource @Inject constructor(
         }.getOrNull()
     }
 
+    private suspend fun <T> retryOnce(block: suspend () -> T): T =
+        try { block() } catch (e: java.io.IOException) { kotlinx.coroutines.delay(2000); block() }
+        catch (e: retrofit2.HttpException) { kotlinx.coroutines.delay(2000); block() }
+
     private suspend fun fetchFolderViaApi(
         folderId: String,
         folderTitle: String,
@@ -123,18 +128,20 @@ class GoogleDriveDataSource @Inject constructor(
         trackCounter: AtomicInteger,
         onBatchTracks: (suspend (List<Track>) -> Unit)?
     ): List<Track> {
-        if (depth > 2 || trackCounter.get() >= maxTracksPerEntry) return emptyList()
+        if (depth > maxDepth || trackCounter.get() >= maxTracksPerEntry) return emptyList()
         val nodes = mutableListOf<DriveNode>()
         var pageToken: String? = null
 
         do {
             val resp = scanSemaphore.withPermit {
-                api.listFiles(
-                    query = "'$folderId' in parents and trashed = false",
-                    apiKey = apiKey,
-                    pageSize = 1000,
-                    pageToken = pageToken
-                )
+                retryOnce {
+                    api.listFiles(
+                        query = "'$folderId' in parents and trashed = false",
+                        apiKey = apiKey,
+                        pageSize = 1000,
+                        pageToken = pageToken
+                    )
+                }
             }
             for (file in resp.files) {
                 nodes += DriveNode(
@@ -153,7 +160,7 @@ class GoogleDriveDataSource @Inject constructor(
             onBatchTracks?.invoke(localTracks)
         }
 
-        val subFolders = if (depth < 2 && trackCounter.get() < maxTracksPerEntry) {
+        val subFolders = if (depth < maxDepth && trackCounter.get() < maxTracksPerEntry) {
             nodes.filter { it.isFolder }
         } else {
             emptyList()
@@ -188,10 +195,10 @@ class GoogleDriveDataSource @Inject constructor(
         trackCounter: AtomicInteger,
         onBatchTracks: (suspend (List<Track>) -> Unit)?
     ): List<Track> {
-        if (depth > 2 || trackCounter.get() >= maxTracksPerEntry) return emptyList()
+        if (depth > maxDepth || trackCounter.get() >= maxTracksPerEntry) return emptyList()
         val html = runCatching {
             scanSemaphore.withPermit {
-                api.downloadBody("https://drive.google.com/embeddedfolderview?id=$folderId#list").string()
+                retryOnce { api.downloadBody("https://drive.google.com/embeddedfolderview?id=$folderId#list").string() }
             }
         }.getOrElse { return emptyList() }
 
@@ -217,7 +224,7 @@ class GoogleDriveDataSource @Inject constructor(
             onBatchTracks?.invoke(localTracks)
         }
 
-        val subFolders = if (depth < 2 && trackCounter.get() < maxTracksPerEntry) {
+        val subFolders = if (depth < maxDepth && trackCounter.get() < maxTracksPerEntry) {
             nodes.filter { it.isFolder }
         } else {
             emptyList()

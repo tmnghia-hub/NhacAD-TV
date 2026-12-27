@@ -9,19 +9,19 @@ object TvColors {
     val SurfaceVariant = Color(0xFF282828)
     val SurfaceElevated = Color(0xFF000000)
 
-    val Primary = Color(0xFF1DB954)
+    val Primary = Color(0xFFFFB347)
     val OnPrimary = Color(0xFF000000)
-    val PrimaryContainer = Color(0xFF143A22)
-    val OnPrimaryContainer = Color(0xFFDCFCE7)
+    val PrimaryContainer = Color(0xFF3D2A10)
+    val OnPrimaryContainer = Color(0xFFFFEBD0)
 
-    val Secondary = Color(0xFF1ED760)
+    val Secondary = Color(0xFFFFC570)
     val OnSecondary = Color(0xFF000000)
 
     val FocusWhite = Color(0xFFFFFFFF)
     val FocusContentDark = Color(0xFF000000)
 
-    val LiveBadge = Color(0xFF1DB954)
-    val BadgeHiRes = Color(0xFF1E2B22)
+    val LiveBadge = Color(0xFFFFB347)
+    val BadgeHiRes = Color(0xFF2E2416)
     val Error = Color(0xFFE91429)
     val OnError = Color(0xFFFFFFFF)
 

@@ -3,6 +3,7 @@ package com.example.tvmusic.ui.navigation
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,7 +48,7 @@ fun TvMusicApp(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val currentDestination = TvMusicDestination.entries.firstOrNull { it.route == currentRoute }
-        ?: if (currentRoute == ROUTE_FOLDER_DETAIL) TvMusicDestination.LIBRARY else TvMusicDestination.HOME
+        ?: if (currentRoute == ROUTE_FOLDER_DETAIL) TvMusicDestination.FOLDERS else TvMusicDestination.HOME
 
     val playbackState by playbackConnection.nowPlayingMeta.collectAsStateWithLifecycle()
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -82,23 +83,34 @@ fun TvMusicApp(
         modifier = modifier
     ) {
         Box(modifier = Modifier.fillMaxSize().background(TvAmbientBackgroundBrush)) {
-            NavHost(navController = navController, startDestination = TvMusicDestination.HOME.route) {
+            Column(modifier = Modifier.fillMaxSize()) {
+            NavHost(navController = navController, startDestination = TvMusicDestination.HOME.route, modifier = Modifier.weight(1f)) {
                 composable(TvMusicDestination.HOME.route) {
                     HomeRoute(
                         onOpenNowPlaying = { navigateTo(TvMusicDestination.NOW_PLAYING) },
                         onOpenGoogleDrive = {
                             requestedLibraryTab = LibraryTab.GOOGLE_DRIVE
-                            navigateTo(TvMusicDestination.LIBRARY)
+                            navigateTo(TvMusicDestination.FOLDERS)
                         },
                         onOpenFolder = ::openFolderDetail
                     )
                 }
                 composable(TvMusicDestination.SEARCH.route) { SearchRoute() }
-                composable(TvMusicDestination.LIBRARY.route) {
+                composable(TvMusicDestination.FOLDERS.route) {
                     LibraryRoute(
                         requestedTab = requestedLibraryTab,
                         onRequestedTabConsumed = { requestedLibraryTab = null },
-                        onOpenFolder = ::openFolderDetail
+                        onOpenFolder = ::openFolderDetail,
+                        title = "Thư mục",
+                        visibleTabs = listOf(LibraryTab.FOLDERS, LibraryTab.GOOGLE_DRIVE)
+                    )
+                }
+                composable(TvMusicDestination.FAVORITES.route) {
+                    LibraryRoute(
+                        requestedTab = LibraryTab.FAVORITES,
+                        onOpenFolder = ::openFolderDetail,
+                        title = "Yêu thích",
+                        visibleTabs = listOf(LibraryTab.FAVORITES, LibraryTab.RECENT)
                     )
                 }
                 composable(
@@ -110,6 +122,17 @@ fun TvMusicApp(
                     )
                 }
                 composable(TvMusicDestination.NOW_PLAYING.route) { NowPlayingRoute() }
+            }
+            val track = playbackState.currentTrack
+            if (track != null && currentRoute != TvMusicDestination.NOW_PLAYING.route) {
+                TvMiniPlayer(
+                    track = track,
+                    isPlaying = playbackState.isPlaying,
+                    onOpen = { navigateTo(TvMusicDestination.NOW_PLAYING) },
+                    onTogglePlayPause = playbackConnection::togglePlayPause,
+                    onNext = playbackConnection::seekToNext
+                )
+            }
             }
         }
     }
