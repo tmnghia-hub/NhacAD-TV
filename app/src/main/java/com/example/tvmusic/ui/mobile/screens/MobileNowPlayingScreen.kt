@@ -151,7 +151,7 @@ fun MobileNowPlayingScreen(
                     IconButton(onClick = onSeekPrevious) { Icon(Icons.Rounded.SkipPrevious, "Bài trước", tint = TvColors.FocusWhite, modifier = Modifier.size(34.dp)) }
                     Box(modifier = Modifier.size(64.dp).clip(CircleShape).background(TvColors.FocusWhite), contentAlignment = Alignment.Center) {
                         IconButton(onClick = onTogglePlayPause, modifier = Modifier.fillMaxSize()) {
-                            Icon(if (playbackState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (playbackState.isPlaying) "Tạm dừng" else "Phát", tint = TvColors.FocusContentDark, modifier = Modifier.size(36.dp))
+                            if (playbackState.isBuffering) CircularProgressIndicator(Modifier.size(32.dp), color = TvColors.FocusContentDark, strokeWidth = 3.dp) else Icon(if (playbackState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (playbackState.isPlaying) "Tạm dừng" else "Phát", tint = TvColors.FocusContentDark, modifier = Modifier.size(36.dp))
                         }
                     }
                     IconButton(onClick = onSeekNext) { Icon(Icons.Rounded.SkipNext, "Bài tiếp", tint = TvColors.FocusWhite, modifier = Modifier.size(34.dp)) }
