@@ -145,6 +145,9 @@ fun MobileHomeScreen(
                                     ) {
                                         MobileArtworkImage(cover, folder.title, Modifier.size(64.dp), 0.dp, 160)
                                         Text(folder.title, style = MaterialTheme.typography.labelLarge, color = TvColors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
+                                        IconButton(onClick = { folder.tracks.firstOrNull()?.let { onTrackClick(it, folder.tracks) } }) {
+                                            Icon(Icons.Rounded.PlayArrow, "Phát thư mục", tint = TvColors.Primary)
+                                        }
                                     }
                                 }
                                 if (pair.size == 1) Spacer(Modifier.weight(1f))

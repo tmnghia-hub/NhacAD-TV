@@ -179,7 +179,7 @@ class PlaybackConnection @Inject constructor(
         playQueue(resolvedQueue, targetIndex)
     }
 
-    fun playQueue(tracks: List<Track>, startIndex: Int = 0) {
+    fun playQueue(tracks: List<Track>, startIndex: Int = 0, startPositionMs: Long = 0L) {
         if (tracks.isEmpty()) return
         val safeIndex = startIndex.coerceIn(0, tracks.lastIndex)
         val maxQueueSize = 250
@@ -197,7 +197,7 @@ class PlaybackConnection @Inject constructor(
             lastTrackId = windowedTracks[adjustedIndex].id
             embeddedArtworkBytes = null
             embeddedLyricsText = null
-            controller.setMediaItems(mediaItems, adjustedIndex, 0L)
+            controller.setMediaItems(mediaItems, adjustedIndex, startPositionMs)
             controller.prepare()
             controller.play()
             _playbackState.update { it.copy(errorMessage = null, embeddedArtwork = null, embeddedLyrics = null) }

@@ -1,5 +1,9 @@
 package com.example.tvmusic
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import android.Manifest
 import android.app.UiModeManager
 import android.content.Context
@@ -30,6 +34,7 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
 
     @Inject lateinit var playbackConnection: PlaybackConnection
+    @Inject lateinit var resumeManager: com.example.tvmusic.player.ResumeManager
     @Inject lateinit var musicRepository: MusicRepository
     @Inject lateinit var appUpdater: AppUpdater
 
@@ -61,11 +66,25 @@ class MainActivity : ComponentActivity() {
         setContent {
             if (isTv) {
                 TvMusicTheme {
-                    TvMusicApp(playbackConnection = playbackConnection)
+                    androidx.compose.foundation.layout.Box {
+                        TvMusicApp(playbackConnection = playbackConnection)
+                        com.example.tvmusic.ui.components.ResumeCard(
+                            manager = resumeManager, focusOnShow = true,
+                            modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
+                                .navigationBarsPadding().padding(bottom = 24.dp)
+                        )
+                    }
                 }
             } else {
                 MobileMusicTheme {
-                    MobileMusicApp(playbackConnection = playbackConnection)
+                    androidx.compose.foundation.layout.Box {
+                        MobileMusicApp(playbackConnection = playbackConnection)
+                        com.example.tvmusic.ui.components.ResumeCard(
+                            manager = resumeManager, focusOnShow = false,
+                            modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
+                                .navigationBarsPadding().padding(bottom = 92.dp)
+                        )
+                    }
                 }
             }
         }

@@ -94,7 +94,7 @@ fun MobileLibraryScreen(
         Spacer(Modifier.height(6.dp))
         Box(modifier = Modifier.weight(1f)) {
             when (uiState.selectedTab) {
-                LibraryTab.FOLDERS -> MobileFoldersGrid(uiState.folderSummaries, uiState.favorites.size, onOpenFolder, { onSelectTab(LibraryTab.FAVORITES) }) { onSelectTab(LibraryTab.GOOGLE_DRIVE) }
+                LibraryTab.FOLDERS -> MobileFoldersGrid(uiState.folderSummaries, uiState.favorites.size, { name -> onPlayAll(uiState.driveTracks.filter { name == "__ALL__" || it.album.ifBlank { "Google Drive" } == name }) }, onOpenFolder, { onSelectTab(LibraryTab.FAVORITES) }) { onSelectTab(LibraryTab.GOOGLE_DRIVE) }
                 LibraryTab.GOOGLE_DRIVE -> MobileManageDriveTab(uiState, playbackState.currentTrack?.id, favoriteIds, onDriveUrlChange, onDriveTitleChange, onAddDriveLink, onRefreshDrive, onToggleAutoSync, onRemoveDriveEntry, onSaveDriveApiKey, onTrackClick, onToggleFavorite)
                 LibraryTab.FAVORITES -> MobileLikedSongsTab(uiState.favorites, playbackState.currentTrack?.id, favoriteIds, { onPlayAll(uiState.favorites) }, onTrackClick, onToggleFavorite)
                 LibraryTab.RECENT -> MobileTrackListOnly(uiState.recentTracks, "Chưa có lịch sử phát", playbackState.currentTrack?.id, favoriteIds, onTrackClick, onToggleFavorite)
@@ -104,7 +104,7 @@ fun MobileLibraryScreen(
 }
 
 @Composable
-private fun MobileFoldersGrid(folders: List<DriveFolderSummary>, favoriteCount: Int, onOpenFolder: (String) -> Unit, onOpenFavorites: () -> Unit, onGoManage: () -> Unit) {
+private fun MobileFoldersGrid(folders: List<DriveFolderSummary>, favoriteCount: Int, onPlayFolder: (String) -> Unit, onOpenFolder: (String) -> Unit, onOpenFavorites: () -> Unit, onGoManage: () -> Unit) {
     if (folders.isEmpty()) {
         Column(modifier = Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Text("Chưa có album / thư mục nào", style = MaterialTheme.typography.titleLarge, color = TvColors.TextPrimary)
@@ -131,7 +131,13 @@ private fun MobileFoldersGrid(folders: List<DriveFolderSummary>, favoriteCount: 
             }
             items(folders, key = { it.routeArg }) { folder ->
                 Column(modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onOpenFolder(folder.routeArg) }) {
-                    MobileArtworkImage(folder.coverUrl, folder.name, Modifier.fillMaxWidth().aspectRatio(1f), 8.dp, 280, "${folder.trackCount} BÀI")
+                    Box {
+                        MobileArtworkImage(folder.coverUrl, folder.name, Modifier.fillMaxWidth().aspectRatio(1f), 8.dp, 280, "${folder.trackCount} BÀI")
+                        IconButton(
+                            onClick = { onPlayFolder(folder.routeArg) },
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).size(48.dp).background(TvColors.Primary, RoundedCornerShape(50))
+                        ) { Icon(Icons.Rounded.PlayArrow, "Phát thư mục", tint = TvColors.OnPrimary) }
+                    }
                     Spacer(Modifier.height(8.dp))
                     Text(folder.name, style = MaterialTheme.typography.titleMedium, color = TvColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("Album • ${folder.formatsText.ifBlank { "${folder.trackCount} bài" }}", style = MaterialTheme.typography.bodyMedium, color = TvColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
