@@ -84,10 +84,10 @@ fun NowPlayingScreen(
         ?: currentTrack?.lyrics?.takeIf { it.isNotBlank() }
 
     val playPauseFocusRequester = remember { FocusRequester() }
-    var showLyrics by remember(currentTrack?.id) { mutableStateOf(false) }
+    // Mặc định hiện lời; nếu người dùng chuyển sang Hàng đợi thì giữ nguyên khi đổi bài
+    var showLyrics by remember { mutableStateOf(true) }
     var hasRequestedInitialFocus by remember { mutableStateOf(false) }
 
-    LaunchedEffect(currentTrack?.id, resolvedLyrics != null) { if (resolvedLyrics != null) showLyrics = true }
     LaunchedEffect(currentTrack != null) {
         if (currentTrack != null && !hasRequestedInitialFocus) { hasRequestedInitialFocus = true; runCatching { playPauseFocusRequester.requestFocus() } }
     }
@@ -245,7 +245,7 @@ private fun UpNextMiniCard(track: Track, onClick: () -> Unit) {
 @Composable
 private fun RightLyricsAndQueuePanel(showLyrics: Boolean, resolvedLyrics: String?, playbackState: PlaybackState, progressFlow: StateFlow<PlaybackProgress>, onSelectTab: (Boolean) -> Unit, onPlayQueueIndex: (Int) -> Unit, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(14.dp)
-    val panelBg = if (showLyrics) Color(0xFF193527) else TvColors.Surface.copy(alpha = 0.9f)
+    val panelBg = if (showLyrics) Color(0xFF2A2218) else TvColors.Surface.copy(alpha = 0.9f)
     Column(modifier = modifier.clip(shape).background(panelBg).padding(20.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             TvFilterPill("Lời bài hát", showLyrics, { onSelectTab(true) })
