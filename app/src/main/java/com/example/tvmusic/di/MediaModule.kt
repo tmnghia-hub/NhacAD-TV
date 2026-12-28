@@ -1,5 +1,10 @@
 package com.example.tvmusic.di
 
+import androidx.media3.database.StandaloneDatabaseProvider
+import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
+import androidx.media3.datasource.cache.SimpleCache
+import java.io.File
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
@@ -48,7 +53,16 @@ object MediaModule {
         @ApplicationContext context: Context,
         httpDataSourceFactory: DefaultHttpDataSource.Factory
     ): MediaSource.Factory {
-        val dataSourceFactory = DefaultDataSource.Factory(context, httpDataSourceFactory)
+        // Bộ đệm đĩa 512 MB: đoạn đã tải thì phát lại, tua, nghe tiếp không phải tải lại từ Drive
+        val cache = SimpleCache(
+            File(context.cacheDir, "audio"),
+            LeastRecentlyUsedCacheEvictor(512L * 1024 * 1024),
+            StandaloneDatabaseProvider(context)
+        )
+        val dataSourceFactory = CacheDataSource.Factory()
+            .setCache(cache)
+            .setUpstreamDataSourceFactory(DefaultDataSource.Factory(context, httpDataSourceFactory))
+            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
         val extractorsFactory = DefaultExtractorsFactory()
             .setConstantBitrateSeekingEnabled(true)
         return DefaultMediaSourceFactory(dataSourceFactory, extractorsFactory)

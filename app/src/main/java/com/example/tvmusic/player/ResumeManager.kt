@@ -56,7 +56,9 @@ class ResumeManager @Inject constructor(
     }
 
     fun resume(item: ResumeItem) {
-        connection.playQueue(item.queue, item.queue.indexOfFirst { it.id == item.track.id }.coerceAtLeast(0), item.positionMs)
+        connection.playQueue(item.queue, item.queue.indexOfFirst { it.id == item.track.id }.coerceAtLeast(0),
+            // Mới nghe vài giây thì phát từ đầu: tua trong file FLAC trên Drive rất chậm
+            if (item.positionMs < 15_000L) 0L else item.positionMs)
     }
 
     fun dismiss() {

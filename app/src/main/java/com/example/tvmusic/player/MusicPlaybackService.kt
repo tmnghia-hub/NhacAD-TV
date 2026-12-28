@@ -48,7 +48,7 @@ class MusicPlaybackService : MediaSessionService() {
             .setEnableDecoderFallback(true)
 
         val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(15_000, 35_000, 1_200, 2_500)
+            .setBufferDurationsMs(20_000, 60_000, 700, 2_000)
             .setPrioritizeTimeOverSizeThresholds(true)
             .build()
 
