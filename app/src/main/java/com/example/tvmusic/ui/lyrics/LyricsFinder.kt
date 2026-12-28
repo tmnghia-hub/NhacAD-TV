@@ -74,7 +74,7 @@ class LyricsViewModel @Inject constructor(private val client: OkHttpClient, val 
     /** Tên file thường có số thứ tự, đuôi và chú thích trong ngoặc: bỏ đi trước khi tìm. */
     private fun cleanTitle(name: String): String = Normalizer.normalize(name, Normalizer.Form.NFC)
         .replace(Regex("\\.(mp3|flac|wav|m4a|aac|ogg|opus|wma|ape)$", RegexOption.IGNORE_CASE), "")
-        .replace(Regex("^\\d{1,3}\\s*[._-]\\s*"), "")
+        .replace(Regex("^(0\\d\\s+|\\d{1,3}\\s*[._-]\\s*)"), "")
         .replace(Regex("[\\[(][^\\])]*[\\])]"), " ").replace('_', ' ').trim()
 
     private fun query(track: Track, words: String): List<LyricsHit> {
@@ -104,7 +104,7 @@ class LyricsViewModel @Inject constructor(private val client: OkHttpClient, val 
         viewModelScope.launch {
             val status = runCatching {
                 withContext(Dispatchers.IO) {
-                    val body = JSONObject().put("secret", store.secret).put("fileId", track.id.removePrefix("gdrive_file_"))
+                    val body = JSONObject().put("secret", store.secret).put("fileId", track.id.replace(Regex("^gdrive_(file_)?"), ""))
                         .put("lyrics", hit.text).toString().toRequestBody("application/json".toMediaType())
                     client.newCall(Request.Builder().url(store.scriptUrl).post(body).build()).execute().use {
                         JSONObject(it.body!!.string())
