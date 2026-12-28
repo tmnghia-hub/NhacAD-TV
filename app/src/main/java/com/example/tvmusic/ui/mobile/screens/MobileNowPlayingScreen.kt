@@ -45,7 +45,7 @@ fun MobileNowPlayingRoute(onBack: () -> Unit, onOpenAlbum: (String) -> Unit = {}
         onSeekPrevious = viewModel::seekToPrevious, onSeekForward10s = viewModel::seekForward10s, onSeekBackward10s = viewModel::seekBackward10s,
         onToggleShuffle = viewModel::toggleShuffle, onCycleRepeat = viewModel::cycleRepeatMode, onCycleSpeed = viewModel::cyclePlaybackSpeed,
         onToggleMute = viewModel::toggleMute, onCycleSleepTimer = viewModel::cycleSleepTimer, onToggleFavorite = viewModel::toggleFavorite,
-        onPlayQueueIndex = viewModel::playFromQueue, onClearError = viewModel::clearError, onOpenAlbum = onOpenAlbum
+        onPlayQueueIndex = viewModel::playFromQueue, onClearError = viewModel::clearError, onOpenAlbum = { viewModel.openAlbum(it, onOpenAlbum) }
     )
 }
 
@@ -88,7 +88,7 @@ fun MobileNowPlayingScreen(
                 when (page) {
                     0 -> Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
                         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            MobileArtworkImage(currentTrack.artworkUrl, currentTrack.title, Modifier.fillMaxWidth(0.78f).aspectRatio(1f), 12.dp, 512, embeddedArtwork = playbackState.embeddedArtwork)
+                            MobileArtworkImage(currentTrack.artworkUrl, currentTrack.title, Modifier.fillMaxWidth(0.72f).aspectRatio(1f), 12.dp, 512, embeddedArtwork = playbackState.embeddedArtwork)
                         }
                         Spacer(Modifier.height(22.dp))
                         val isFav = currentTrack.id in favoriteIds
@@ -97,6 +97,10 @@ fun MobileNowPlayingScreen(
                                 Text(currentTrack.title, style = MaterialTheme.typography.headlineSmall, color = TvColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Spacer(Modifier.height(2.dp))
                                 Text(currentTrack.artist, style = MaterialTheme.typography.bodyLarge, color = TvColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                // Nút lớn, dễ thấy để nghe cả album của bài đang phát
+                                TextButton(onClick = { onOpenAlbum(currentTrack.album.ifBlank { "Google Drive" }) }) {
+                                    Text("Xem cả album ›", style = MaterialTheme.typography.labelLarge, color = TvColors.Primary)
+                                }
                             }
                             IconButton(onClick = { onToggleFavorite(currentTrack) }) {
                                 Icon(if (isFav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Yêu thích", tint = if (isFav) TvColors.Primary else TvColors.TextSecondary, modifier = Modifier.size(28.dp))

@@ -78,7 +78,8 @@ fun MobileMusicApp(
     val showBottomBars = currentRoute != ROUTE_MOBILE_PLAYER
 
     fun navigateTab(route: String) {
-        if (currentRoute != route) {
+        // Đang ở màn con (album/trình phát) của tab này: chỉ cần lùi về, khỏi bấm nhiều lần
+        if (currentRoute != route && !navController.popBackStack(route, inclusive = false)) {
             navController.navigate(route) {
                 popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                 launchSingleTop = true
@@ -104,7 +105,7 @@ fun MobileMusicApp(
                     MobileMiniPlayerBar(
                         playbackState = playbackState,
                         progressFlow = playbackConnection.progress,
-                        onOpenNowPlaying = { navController.navigate(ROUTE_MOBILE_PLAYER) },
+                        onOpenNowPlaying = { navController.navigate(ROUTE_MOBILE_PLAYER) { launchSingleTop = true } },
                         onTogglePlayPause = playbackConnection::togglePlayPause,
                         onSeekNext = playbackConnection::seekToNext
                     )
@@ -184,7 +185,11 @@ fun MobileMusicApp(
                     )
                 }
                 composable(ROUTE_MOBILE_PLAYER) {
-                    MobileNowPlayingRoute(onBack = { navController.popBackStack() }, onOpenAlbum = ::openFolder)
+                    MobileNowPlayingRoute(onBack = { navController.popBackStack() }, onOpenAlbum = { album ->
+                        // Đóng màn Đang phát trước, để nút Back từ album quay về đúng chỗ cũ
+                        navController.popBackStack()
+                        openFolder(album)
+                    })
                 }
             }
         }

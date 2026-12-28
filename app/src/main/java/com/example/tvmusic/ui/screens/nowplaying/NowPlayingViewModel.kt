@@ -1,5 +1,6 @@
 package com.example.tvmusic.ui.screens.nowplaying
 
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.lifecycle.ViewModel
@@ -71,5 +72,14 @@ class NowPlayingViewModel @Inject constructor(
 
     fun toggleFavorite(track: Track) {
         viewModelScope.launch { musicRepository.toggleFavorite(track) }
+    }
+
+    /** Lấy tên thư mục hiện tại của bài (bản lưu trong "Nghe gần đây" có thể còn tên cũ). */
+    fun openAlbum(fallback: String, onReady: (String) -> Unit) {
+        viewModelScope.launch {
+            val id = playbackState.value.currentTrack?.id
+            val album = musicRepository.observeDriveTracks().first().firstOrNull { it.id == id }?.album ?: fallback
+            onReady(album.ifBlank { "Google Drive" })
+        }
     }
 }
