@@ -1,5 +1,6 @@
 package com.example.tvmusic.ui.mobile.components
 
+import androidx.compose.foundation.basicMarquee
 import com.example.tvmusic.ui.theme.artworkToneBrush
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -279,7 +280,7 @@ fun MobileMiniPlayerBar(
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = TvColors.TextPrimary,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
                     )
                     Text(
                         text = buildList {

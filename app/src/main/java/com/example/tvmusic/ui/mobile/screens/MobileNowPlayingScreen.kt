@@ -95,7 +95,7 @@ fun MobileNowPlayingScreen(
                         val isFav = currentTrack.id in favoriteIds
                         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(currentTrack.title, style = MaterialTheme.typography.headlineSmall, color = TvColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(currentTrack.title, style = MaterialTheme.typography.headlineSmall, color = TvColors.TextPrimary, maxLines = 1, modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE))
                                 Spacer(Modifier.height(2.dp))
                                 Text(currentTrack.artist, style = MaterialTheme.typography.bodyLarge, color = TvColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 // Nút lớn, dễ thấy để nghe cả album của bài đang phát

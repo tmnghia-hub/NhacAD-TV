@@ -1,5 +1,6 @@
 package com.example.tvmusic.ui.navigation
 
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,7 +43,7 @@ fun TvMiniPlayer(track: Track, isPlaying: Boolean, onOpen: () -> Unit, onToggleP
             )
         ) {
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                Text(track.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(track.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE))
                 Text(track.artist, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

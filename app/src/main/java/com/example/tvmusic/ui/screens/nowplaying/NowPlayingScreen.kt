@@ -103,7 +103,7 @@ fun NowPlayingScreen(
                     Column(modifier = Modifier.weight(0.44f), horizontalAlignment = Alignment.Start) {
                         TvArtworkImage(currentTrack.artworkUrl, currentTrack.title, false, Modifier.size(192.dp), 12.dp, 360, source = currentTrack.source, embeddedArtwork = playbackState.embeddedArtwork, toneKey = currentTrack.album)
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text(currentTrack.title, style = MaterialTheme.typography.headlineMedium, color = TvColors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(currentTrack.title, style = MaterialTheme.typography.headlineMedium, color = TvColors.TextPrimary, maxLines = 1, modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE))
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(currentTrack.artist, style = MaterialTheme.typography.titleMedium, color = TvColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(modifier = Modifier.height(10.dp))
@@ -235,7 +235,7 @@ private fun UpNextMiniCard(track: Track, onClick: () -> Unit) {
             TvArtworkImage(track.artworkUrl, track.title, false, Modifier.size(44.dp), 6.dp, 120, false, track.source, toneKey = track.album)
             Column(modifier = Modifier.weight(1f)) {
                 Text("Tiếp theo:", style = MaterialTheme.typography.labelMedium, color = TvColors.Primary)
-                Text(track.title, style = MaterialTheme.typography.labelLarge, color = TvColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(track.title, style = MaterialTheme.typography.labelLarge, color = TvColors.TextPrimary, maxLines = 1, modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE))
                 Text(track.artist, style = MaterialTheme.typography.labelMedium, color = TvColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
