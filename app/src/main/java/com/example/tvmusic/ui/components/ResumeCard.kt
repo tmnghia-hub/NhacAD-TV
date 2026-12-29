@@ -42,7 +42,7 @@ fun ResumeCard(manager: ResumeManager, focusOnShow: Boolean, modifier: Modifier 
     val seconds = item.positionMs / 1000
     Surface(
         modifier = modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp),
-        shape = RoundedCornerShape(16.dp), color = Color(0xFF3D2E18), shadowElevation = 8.dp,
+        shape = RoundedCornerShape(16.dp), color = Color(0xFF332C1D), shadowElevation = 8.dp,
         border = if (focused) BorderStroke(3.dp, TvColors.FocusWhite) else null
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

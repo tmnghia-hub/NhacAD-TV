@@ -67,7 +67,7 @@ fun MobileNowPlayingScreen(
     // 3 trang vuốt ngang: ảnh bìa → lời bài hát → danh sách phát
     val pagerState = rememberPagerState { 3 }
     val pagerScope = rememberCoroutineScope()
-    val bgBrush = Brush.verticalGradient(listOf(Color(0xFF3A2C18), TvColors.Background, TvColors.BackgroundGradientEnd))
+    val bgBrush = Brush.verticalGradient(listOf(Color(0xFF332C1C), TvColors.Background, TvColors.BackgroundGradientEnd))
 
     Column(modifier = modifier.fillMaxSize().background(bgBrush)) {
         TopAppBar(
@@ -110,7 +110,7 @@ fun MobileNowPlayingScreen(
                         if (!resolvedLyrics.isNullOrBlank()) {
                             Spacer(Modifier.height(10.dp))
                             Row(
-                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF3D2E18)).clickable { pagerScope.launch { pagerState.animateScrollToPage(1) } }.padding(horizontal = 12.dp, vertical = 8.dp),
+                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF332C1D)).clickable { pagerScope.launch { pagerState.animateScrollToPage(1) } }.padding(horizontal = 12.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -217,7 +217,7 @@ private fun MobileSleepTimerButton(progressFlow: StateFlow<PlaybackProgress>, on
 
 @Composable
 private fun MobileLyricsBox(resolvedLyrics: String?, progressFlow: StateFlow<PlaybackProgress>, track: Track?) {
-    Box(modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)).background(Color(0xFF2A2218)).padding(16.dp)) {
+    Box(modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)).background(Color(0xFF1C1F28)).padding(16.dp)) {
         if (resolvedLyrics.isNullOrBlank()) {
             com.example.tvmusic.ui.lyrics.LyricsFinder(track)
         } else {

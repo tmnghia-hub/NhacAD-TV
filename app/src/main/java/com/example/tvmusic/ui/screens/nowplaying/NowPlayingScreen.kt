@@ -92,7 +92,7 @@ fun NowPlayingScreen(
         if (currentTrack != null && !hasRequestedInitialFocus) { hasRequestedInitialFocus = true; runCatching { playPauseFocusRequester.requestFocus() } }
     }
 
-    val immersiveBg = Brush.radialGradient(colors = listOf(Color(0xFF3A2C18), TvColors.BackgroundGradientEnd))
+    val immersiveBg = Brush.radialGradient(colors = listOf(Color(0xFF332C1C), TvColors.BackgroundGradientEnd))
 
     Box(modifier = modifier.fillMaxSize().background(immersiveBg).padding(horizontal = TvOverscan.Horizontal, vertical = TvOverscan.Vertical)) {
         if (currentTrack == null) {
@@ -245,7 +245,7 @@ private fun UpNextMiniCard(track: Track, onClick: () -> Unit) {
 @Composable
 private fun RightLyricsAndQueuePanel(showLyrics: Boolean, resolvedLyrics: String?, playbackState: PlaybackState, progressFlow: StateFlow<PlaybackProgress>, onSelectTab: (Boolean) -> Unit, onPlayQueueIndex: (Int) -> Unit, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(14.dp)
-    val panelBg = if (showLyrics) Color(0xFF2A2218) else TvColors.Surface.copy(alpha = 0.9f)
+    val panelBg = if (showLyrics) Color(0xFF1C1F28) else TvColors.Surface.copy(alpha = 0.9f)
     Column(modifier = modifier.clip(shape).background(panelBg).padding(20.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             TvFilterPill("Lời bài hát", showLyrics, { onSelectTab(true) })
