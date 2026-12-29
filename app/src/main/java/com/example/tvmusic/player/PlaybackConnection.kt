@@ -218,6 +218,19 @@ class PlaybackConnection @Inject constructor(
         }
     }
 
+    /** Chèn bài vào ngay sau bài đang phát; chưa phát gì thì phát luôn. */
+    fun playNext(track: Track) {
+        val controller = mediaController
+        if (controller == null || controller.mediaItemCount == 0) playQueue(listOf(track))
+        else controller.addMediaItem(controller.currentMediaItemIndex + 1, track.toMediaItem())
+    }
+
+    fun addToQueue(track: Track) {
+        val controller = mediaController
+        if (controller == null || controller.mediaItemCount == 0) playQueue(listOf(track))
+        else controller.addMediaItem(track.toMediaItem())
+    }
+
     fun togglePlayPause() {
         scope.launch {
             val controller = awaitController() ?: return@launch

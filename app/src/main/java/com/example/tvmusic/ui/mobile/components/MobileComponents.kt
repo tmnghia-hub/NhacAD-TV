@@ -1,5 +1,10 @@
 package com.example.tvmusic.ui.mobile.components
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
 import com.example.tvmusic.ui.theme.artworkToneBrush
 import androidx.compose.foundation.BorderStroke
@@ -166,6 +171,7 @@ fun MobileTrackCard(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MobileTrackListItem(
     track: Track,
@@ -176,13 +182,16 @@ fun MobileTrackListItem(
     isFavorite: Boolean = false,
     onToggleFavorite: (() -> Unit)? = null
 ) {
+    val actions = LocalTrackActions.current
+    var showMenu by remember { mutableStateOf(false) }
+    if (showMenu && actions != null) TrackMenuSheet(track, actions, isFavorite, onToggleFavorite) { showMenu = false }
     val shape = RoundedCornerShape(8.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
             .background(if (isPlayingNow) Color(0xFF1F2B23) else Color.Transparent)
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = { showMenu = actions != null })
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

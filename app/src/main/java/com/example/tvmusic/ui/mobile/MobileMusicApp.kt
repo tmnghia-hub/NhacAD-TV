@@ -1,5 +1,10 @@
 package com.example.tvmusic.ui.mobile
 
+import com.example.tvmusic.ui.mobile.components.TrackActions
+import com.example.tvmusic.ui.mobile.components.LocalTrackActions
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -102,6 +107,12 @@ fun MobileMusicApp(
         navController.navigate("m_folder/${encodeFolderArg(folderName)}")
     }
 
+    val trackActions = TrackActions(
+        playNext = playbackConnection::playNext,
+        addToQueue = playbackConnection::addToQueue,
+        openAlbum = { openFolder(it.album.ifBlank { "Google Drive" }) }
+    )
+    CompositionLocalProvider(LocalTrackActions provides trackActions) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = TvColors.Background,
@@ -112,6 +123,17 @@ fun MobileMusicApp(
                         Brush.verticalGradient(listOf(Color(0xE6121212), TvColors.SurfaceElevated))
                     )
                 ) {
+                    // Vuốt ngang trên thanh phát nhỏ để chuyển bài
+                    Box(modifier = Modifier.pointerInput(Unit) {
+                        var total = 0f
+                        detectHorizontalDragGestures(
+                            onDragStart = { total = 0f },
+                            onDragEnd = {
+                                if (total < -120f) playbackConnection.seekToNext()
+                                else if (total > 120f) playbackConnection.seekToPrevious()
+                            }
+                        ) { _, amount -> total += amount }
+                    }) {
                     MobileMiniPlayerBar(
                         playbackState = playbackState,
                         progressFlow = playbackConnection.progress,
@@ -119,6 +141,7 @@ fun MobileMusicApp(
                         onTogglePlayPause = playbackConnection::togglePlayPause,
                         onSeekNext = playbackConnection::seekToNext
                     )
+                    }
                     // Menu dạng viên nổi: mục đang chọn mở rộng và hiện tên
                     Row(
                         modifier = Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)
@@ -199,6 +222,7 @@ fun MobileMusicApp(
                 }
             }
         }
+    }
     }
 }
 

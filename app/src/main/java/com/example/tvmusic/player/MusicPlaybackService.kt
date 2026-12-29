@@ -60,6 +60,8 @@ class MusicPlaybackService : MediaSessionService() {
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
 
+        // Đệm trước 10 giây của bài kế tiếp để chuyển bài gần như không phải chờ
+        exoPlayer.setPreloadConfiguration(ExoPlayer.PreloadConfiguration(10_000_000L))
         player = exoPlayer
 
         val sessionBuilder = MediaSession.Builder(this, exoPlayer)
