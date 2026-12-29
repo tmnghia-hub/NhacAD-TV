@@ -240,9 +240,6 @@ class SearchViewModel @Inject constructor(
         viewModelScope.launch { musicRepository.recordSearchHistory(keyword) }
     }
 
-    fun removeHistoryItem(keyword: String) {
-        viewModelScope.launch { musicRepository.removeSearchHistory(keyword) }
-    }
 
     fun clearSearchHistory() {
         viewModelScope.launch { musicRepository.clearSearchHistory() }

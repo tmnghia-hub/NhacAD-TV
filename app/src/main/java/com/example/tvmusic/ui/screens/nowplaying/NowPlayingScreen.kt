@@ -37,18 +37,19 @@ private val lrcLineRegex = Regex("""\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?](.*)""
 fun parseLrcLyrics(raw: String): List<LrcLine> {
     val result = mutableListOf<LrcLine>()
     for (line in raw.lines()) {
-        val match = lrcLineRegex.find(line.trim()) ?: continue
-        val min = match.groupValues[1].toLongOrNull() ?: continue
-        val sec = match.groupValues[2].toLongOrNull() ?: continue
-        val fracRaw = match.groupValues[3]
-        val ms = when (fracRaw.length) {
-            1 -> (fracRaw.toLongOrNull() ?: 0L) * 100L
-            2 -> (fracRaw.toLongOrNull() ?: 0L) * 10L
-            3 -> fracRaw.toLongOrNull() ?: 0L
-            else -> 0L
+        // Một dòng có thể mang nhiều mốc: [00:10.00][01:20.00]Điệp khúc
+        var rest = line.trim()
+        val times = mutableListOf<Long>()
+        while (true) {
+            val match = lrcLineRegex.find(rest) ?: break
+            if (match.range.first != 0) break
+            val min = match.groupValues[1].toLongOrNull() ?: break
+            val sec = match.groupValues[2].toLongOrNull() ?: break
+            val ms = match.groupValues[3].take(3).padEnd(3, '0').toLongOrNull() ?: 0L
+            times += (min * 60L + sec) * 1000L + ms
+            rest = match.groupValues[4].trim()
         }
-        val text = match.groupValues[4].trim()
-        if (text.isNotBlank()) result += LrcLine((min * 60L + sec) * 1000L + ms, text)
+        if (rest.isNotBlank()) times.forEach { result += LrcLine(it, rest) }
     }
     return result.sortedBy { it.timeMs }
 }

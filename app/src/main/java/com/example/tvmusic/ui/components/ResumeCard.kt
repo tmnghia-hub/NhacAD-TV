@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.tvmusic.player.ResumeManager
 import com.example.tvmusic.ui.theme.TvColors
-import java.util.Locale
 import kotlinx.coroutines.delay
 
 /** Thẻ "Nghe tiếp" nổi ở đáy màn hình: một lần bấm là phát đúng chỗ đang dở. */
@@ -39,7 +38,6 @@ fun ResumeCard(manager: ResumeManager, focusOnShow: Boolean, modifier: Modifier 
             runCatching { focus.requestFocus() }
         }
     }
-    val seconds = item.positionMs / 1000
     Surface(
         modifier = modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp),
         shape = RoundedCornerShape(16.dp), color = Color(0xFF332C1D), shadowElevation = 8.dp,
@@ -50,7 +48,7 @@ fun ResumeCard(manager: ResumeManager, focusOnShow: Boolean, modifier: Modifier 
                 Modifier.weight(1f).focusRequester(focus).onFocusChanged { focused = it.isFocused }
                     .clickable { manager.resume(item) }.padding(16.dp)
             ) {
-                Text("▶  Nghe tiếp từ " + String.format(Locale.US, "%d:%02d", seconds / 60, seconds % 60), color = TvColors.Primary, fontSize = 13.sp)
+                Text("▶  Nghe tiếp từ " + formatTrackDuration(item.positionMs.coerceAtLeast(1_000L)), color = TvColors.Primary, fontSize = 13.sp)
                 Text(item.track.title, color = TvColors.FocusWhite, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Text("✕", color = TvColors.FocusWhite, fontSize = 18.sp, modifier = Modifier.clickable { manager.dismiss() }.padding(18.dp))

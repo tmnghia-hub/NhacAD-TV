@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,16 +30,6 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.example.tvmusic.ui.theme.TvColors
 import com.example.tvmusic.ui.theme.TvMusicTheme
-
-@Composable
-fun TvLoadingState(message: String = "Đang tải kho nhạc Google Drive...", modifier: Modifier = Modifier) {
-    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Icon(imageVector = Icons.Rounded.LibraryMusic, contentDescription = null, tint = TvColors.Primary, modifier = Modifier.size(56.dp))
-            Text(text = message, style = MaterialTheme.typography.titleLarge, color = TvColors.TextPrimary)
-        }
-    }
-}
 
 @Composable
 fun TvErrorState(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {

@@ -19,14 +19,10 @@ object TvColors {
 
     val FocusWhite = Color(0xFFF7F3EA)
     val FocusContentDark = Color(0xFF171309)
-
-    val LiveBadge = Color(0xFFE3C892)
-    val BadgeHiRes = Color(0xFF2A2417)
     val Error = Color(0xFFE91429)
     val OnError = Color(0xFFFFFFFF)
 
     val TextPrimary = Color(0xFFF7F3EA)
     val TextSecondary = Color(0xFFA7A9B4)
     val BorderMuted = Color(0xFF2C303B)
-    val Scrim = Color(0xCC000000)
 }

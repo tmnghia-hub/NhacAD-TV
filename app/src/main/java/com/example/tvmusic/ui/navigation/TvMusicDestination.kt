@@ -1,8 +1,6 @@
 package com.example.tvmusic.ui.navigation
 
 import com.example.tvmusic.ui.theme.AppIcons
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Folder
