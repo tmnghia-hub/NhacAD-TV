@@ -1,5 +1,6 @@
 package com.example.tvmusic.ui.mobile.screens
 
+import com.example.tvmusic.ui.theme.AppIcons
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
@@ -147,7 +148,7 @@ fun MobileNowPlayingScreen(
                 MobileSeekBar(progressFlow = progressFlow, isBuffering = playbackState.isBuffering, onSeekTo = onSeekTo)
                 Spacer(Modifier.height(10.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onToggleShuffle) { Icon(Icons.Rounded.Shuffle, "Trộn bài", tint = if (playbackState.shuffleEnabled) TvColors.Primary else TvColors.TextSecondary) }
+                    IconButton(onClick = onToggleShuffle) { Icon(AppIcons.Shuffle, "Trộn bài", tint = if (playbackState.shuffleEnabled) TvColors.Primary else TvColors.TextSecondary) }
                     IconButton(onClick = onSeekPrevious) { Icon(Icons.Rounded.SkipPrevious, "Bài trước", tint = TvColors.FocusWhite, modifier = Modifier.size(34.dp)) }
                     Box(modifier = Modifier.size(64.dp).clip(CircleShape).background(TvColors.FocusWhite), contentAlignment = Alignment.Center) {
                         IconButton(onClick = onTogglePlayPause, modifier = Modifier.fillMaxSize()) {
@@ -155,7 +156,7 @@ fun MobileNowPlayingScreen(
                         }
                     }
                     IconButton(onClick = onSeekNext) { Icon(Icons.Rounded.SkipNext, "Bài tiếp", tint = TvColors.FocusWhite, modifier = Modifier.size(34.dp)) }
-                    IconButton(onClick = onCycleRepeat) { Icon(if (playbackState.repeatMode == RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, "Lặp lại", tint = if (playbackState.repeatMode != RepeatMode.OFF) TvColors.Primary else TvColors.TextSecondary) }
+                    IconButton(onClick = onCycleRepeat) { Icon(if (playbackState.repeatMode == RepeatMode.ONE) Icons.Rounded.RepeatOne else AppIcons.Repeat, "Lặp lại", tint = if (playbackState.repeatMode != RepeatMode.OFF) TvColors.Primary else TvColors.TextSecondary) }
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {

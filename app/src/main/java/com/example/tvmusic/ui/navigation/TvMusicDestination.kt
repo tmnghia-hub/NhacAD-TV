@@ -1,5 +1,6 @@
 package com.example.tvmusic.ui.navigation
 
+import com.example.tvmusic.ui.theme.AppIcons
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Home
@@ -16,26 +17,26 @@ enum class TvMusicDestination(
     HOME(
         route = "home",
         title = "Trang chủ",
-        icon = Icons.Rounded.Home
+        icon = AppIcons.Home
     ),
     SEARCH(
         route = "search",
         title = "Tìm kiếm",
-        icon = Icons.Rounded.Search
+        icon = AppIcons.Search
     ),
     FOLDERS(
         route = "folders",
         title = "Thư mục",
-        icon = Icons.Rounded.Folder
+        icon = AppIcons.Folder
     ),
     FAVORITES(
         route = "favorites",
         title = "Yêu thích",
-        icon = Icons.Rounded.Favorite
+        icon = AppIcons.Favorite
     ),
     NOW_PLAYING(
         route = "now_playing",
         title = "Đang phát",
-        icon = Icons.Rounded.GraphicEq
+        icon = AppIcons.NowPlaying
     )
 }
