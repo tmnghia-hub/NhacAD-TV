@@ -94,54 +94,10 @@ fun MobileLibraryScreen(
         Spacer(Modifier.height(6.dp))
         Box(modifier = Modifier.weight(1f)) {
             when (uiState.selectedTab) {
-                LibraryTab.FOLDERS -> MobileFoldersGrid(uiState.folderSummaries, uiState.favorites.size, { name -> onPlayAll(uiState.driveTracks.filter { name == "__ALL__" || it.album.ifBlank { "Google Drive" } == name }) }, onOpenFolder, { onSelectTab(LibraryTab.FAVORITES) }) { onSelectTab(LibraryTab.GOOGLE_DRIVE) }
+                LibraryTab.FOLDERS -> MobileFoldersView(uiState.folderSummaries, { name -> onPlayAll(uiState.driveTracks.filter { name == "__ALL__" || it.album.ifBlank { "Google Drive" } == name }) }, onOpenFolder) { onSelectTab(LibraryTab.GOOGLE_DRIVE) }
                 LibraryTab.GOOGLE_DRIVE -> MobileManageDriveTab(uiState, playbackState.currentTrack?.id, favoriteIds, onDriveUrlChange, onDriveTitleChange, onAddDriveLink, onRefreshDrive, onToggleAutoSync, onRemoveDriveEntry, onSaveDriveApiKey, onTrackClick, onToggleFavorite)
                 LibraryTab.FAVORITES -> MobileLikedSongsTab(uiState.favorites, playbackState.currentTrack?.id, favoriteIds, { onPlayAll(uiState.favorites) }, onTrackClick, onToggleFavorite)
                 LibraryTab.RECENT -> MobileTrackListOnly(uiState.recentTracks, "Chưa có lịch sử phát", playbackState.currentTrack?.id, favoriteIds, onTrackClick, onToggleFavorite)
-            }
-        }
-    }
-}
-
-@Composable
-private fun MobileFoldersGrid(folders: List<DriveFolderSummary>, favoriteCount: Int, onPlayFolder: (String) -> Unit, onOpenFolder: (String) -> Unit, onOpenFavorites: () -> Unit, onGoManage: () -> Unit) {
-    if (folders.isEmpty()) {
-        Column(modifier = Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text("Chưa có album / thư mục nào", style = MaterialTheme.typography.titleLarge, color = TvColors.TextPrimary)
-            Spacer(Modifier.height(6.dp))
-            Text("Chuyển sang 'Quản lý Drive' để dán link thư mục Google Drive của bạn.", style = MaterialTheme.typography.bodyMedium, color = TvColors.TextSecondary, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(14.dp))
-            Button(onClick = onGoManage, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = TvColors.Primary, contentColor = TvColors.OnPrimary)) {
-                Text("Mở Quản lý Drive", fontWeight = FontWeight.Bold)
-            }
-        }
-    } else {
-        LazyVerticalGrid(columns = GridCells.Fixed(2), modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            if (favoriteCount > 0) {
-                item(key = "__liked__") {
-                    Column(modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onOpenFavorites)) {
-                        Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(8.dp)).background(Brush.linearGradient(listOf(Color(0xFF450AF5), Color(0xFF8E8EE5), TvColors.Primary))), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Favorite, null, tint = TvColors.FocusWhite, modifier = Modifier.size(52.dp))
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Text("Bài hát đã thích", style = MaterialTheme.typography.titleMedium, color = TvColors.TextPrimary, maxLines = 1)
-                        Text("Playlist • $favoriteCount bài", style = MaterialTheme.typography.bodyMedium, color = TvColors.TextSecondary, maxLines = 1)
-                    }
-                }
-            }
-            items(folders, key = { it.routeArg }) { folder ->
-                Column(modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onOpenFolder(folder.routeArg) }) {
-                    Box {
-                        MobileArtworkImage(folder.coverUrl, folder.name, Modifier.fillMaxWidth().aspectRatio(1f), 8.dp, 280, "${folder.trackCount} BÀI")
-                        IconButton(
-                            onClick = { onPlayFolder(folder.routeArg) },
-                            modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).size(48.dp).background(TvColors.Primary, RoundedCornerShape(50))
-                        ) { Icon(Icons.Rounded.PlayArrow, "Phát thư mục", tint = TvColors.OnPrimary) }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Text(folder.name, style = MaterialTheme.typography.titleMedium, color = TvColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("Album • ${folder.formatsText.ifBlank { "${folder.trackCount} bài" }}", style = MaterialTheme.typography.bodyMedium, color = TvColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
             }
         }
     }
