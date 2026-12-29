@@ -95,7 +95,7 @@ fun MobileLibraryScreen(
         Box(modifier = Modifier.weight(1f)) {
             when (uiState.selectedTab) {
                 LibraryTab.FOLDERS -> MobileFoldersView(uiState.folderSummaries, { name -> onPlayAll(uiState.driveTracks.filter { name == "__ALL__" || it.album.ifBlank { "Google Drive" } == name }) }, onOpenFolder) { onSelectTab(LibraryTab.GOOGLE_DRIVE) }
-                LibraryTab.GOOGLE_DRIVE -> MobileManageDriveTab(uiState, playbackState.currentTrack?.id, favoriteIds, onDriveUrlChange, onDriveTitleChange, onAddDriveLink, onRefreshDrive, onToggleAutoSync, onRemoveDriveEntry, onSaveDriveApiKey, onTrackClick, onToggleFavorite)
+                LibraryTab.GOOGLE_DRIVE -> MobileDriveTab(uiState, onDriveUrlChange, onDriveTitleChange, onAddDriveLink, onRefreshDrive, onToggleAutoSync, onRemoveDriveEntry, onSaveDriveApiKey)
                 LibraryTab.FAVORITES -> MobileLikedSongsTab(uiState.favorites, playbackState.currentTrack?.id, favoriteIds, { onPlayAll(uiState.favorites) }, onTrackClick, onToggleFavorite)
                 LibraryTab.RECENT -> MobileTrackListOnly(uiState.recentTracks, "Chưa có lịch sử phát", playbackState.currentTrack?.id, favoriteIds, onTrackClick, onToggleFavorite)
             }
@@ -129,65 +129,6 @@ private fun MobileLikedSongsTab(favorites: List<Track>, currentTrackId: String?,
             itemsIndexed(favorites, key = { _, t -> t.id }) { index, track ->
                 MobileTrackListItem(track, { onTrackClick(track, favorites) }, indexLabel = (index + 1).toString().padStart(2, '0'), isPlayingNow = track.id == currentTrackId, isFavorite = track.id in favoriteIds, onToggleFavorite = { onToggleFavorite(track) })
             }
-        }
-    }
-}
-
-@Composable
-private fun MobileManageDriveTab(
-    uiState: LibraryUiState, currentTrackId: String?, favoriteIds: Set<String>,
-    onDriveUrlChange: (String) -> Unit, onDriveTitleChange: (String) -> Unit, onAddDriveLink: () -> Unit,
-    onRefreshDrive: () -> Unit, onToggleAutoSync: () -> Unit, onRemoveDriveEntry: (String) -> Unit,
-    onSaveDriveApiKey: (String) -> Unit, onTrackClick: (Track, List<Track>) -> Unit, onToggleFavorite: (Track) -> Unit
-) {
-    val keyboard = LocalSoftwareKeyboardController.current
-    var showApiKey by remember { mutableStateOf(false) }
-    var apiKeyDraft by remember(uiState.driveApiKey) { mutableStateOf(uiState.driveApiKey) }
-
-    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item(key = "m_drive_form") {
-            Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(TvColors.Surface).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Tự động đồng bộ", style = MaterialTheme.typography.titleMedium, color = TvColors.TextPrimary)
-                        Text("Tự quét bài & thư mục mới khi mở app", style = MaterialTheme.typography.bodyMedium, color = TvColors.TextSecondary)
-                    }
-                    Switch(checked = uiState.autoSyncEnabled, onCheckedChange = { onToggleAutoSync() }, colors = SwitchDefaults.colors(checkedThumbColor = TvColors.OnPrimary, checkedTrackColor = TvColors.Primary))
-                }
-                OutlinedTextField(
-                    value = uiState.driveInputUrl, onValueChange = onDriveUrlChange, singleLine = true,
-                    label = { Text("Link thư mục / file Google Drive") }, placeholder = { Text("https://drive.google.com/drive/folders/...") },
-                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = TvColors.Primary, unfocusedBorderColor = TvColors.BorderMuted, focusedTextColor = TvColors.TextPrimary, unfocusedTextColor = TvColors.TextPrimary),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = uiState.driveInputTitle, onValueChange = onDriveTitleChange, singleLine = true, label = { Text("Tên gợi nhớ (tùy chọn)") },
-                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = TvColors.Primary, unfocusedBorderColor = TvColors.BorderMuted, focusedTextColor = TvColors.TextPrimary, unfocusedTextColor = TvColors.TextPrimary),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { keyboard?.hide(); onAddDriveLink() }), modifier = Modifier.fillMaxWidth()
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(onClick = { keyboard?.hide(); onAddDriveLink() }, enabled = !uiState.isSyncingDrive, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = TvColors.Primary, contentColor = TvColors.OnPrimary)) {
-                        Icon(Icons.Rounded.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp))
-                        Text(if (uiState.isSyncingDrive) "Đang tải..." else "Thêm nguồn", fontWeight = FontWeight.Bold)
-                    }
-                    OutlinedButton(onClick = onRefreshDrive) { Icon(Icons.Rounded.Refresh, "Đồng bộ", tint = TvColors.TextPrimary) }
-                    OutlinedButton(onClick = { showApiKey = !showApiKey }) { Icon(Icons.Rounded.Key, "API Key", tint = if (uiState.driveApiKey.isNotBlank()) TvColors.Primary else TvColors.TextSecondary) }
-                }
-                if (showApiKey) {
-                    OutlinedTextField(value = apiKeyDraft, onValueChange = { apiKeyDraft = it }, singleLine = true, label = { Text("Google Drive API Key (tùy chọn)") }, colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = TvColors.Primary, unfocusedBorderColor = TvColors.BorderMuted, focusedTextColor = TvColors.TextPrimary, unfocusedTextColor = TvColors.TextPrimary), modifier = Modifier.fillMaxWidth())
-                    Button(onClick = { keyboard?.hide(); onSaveDriveApiKey(apiKeyDraft) }, modifier = Modifier.align(Alignment.End)) { Text("Lưu Key") }
-                }
-                uiState.driveStatusMessage?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = TvColors.Primary) }
-            }
-        }
-        items(uiState.driveEntries, key = { it.id }) { entry ->
-            Row(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(TvColors.SurfaceVariant).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("${entry.title} (${entry.trackCount} bài)", style = MaterialTheme.typography.titleMedium, color = TvColors.TextPrimary, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                IconButton(onClick = { onRemoveDriveEntry(entry.id) }) { Icon(Icons.Rounded.Delete, "Xóa", tint = TvColors.Error) }
-            }
-        }
-        itemsIndexed(uiState.driveTracks, key = { _, t -> "md_${t.id}" }) { index, track ->
-            MobileTrackListItem(track, { onTrackClick(track, uiState.driveTracks) }, indexLabel = (index + 1).toString().padStart(2, '0'), isPlayingNow = track.id == currentTrackId, isFavorite = track.id in favoriteIds, onToggleFavorite = { onToggleFavorite(track) })
         }
     }
 }
