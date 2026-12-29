@@ -1,5 +1,14 @@
 package com.example.tvmusic.ui.mobile
 
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import com.example.tvmusic.ui.theme.AppIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -110,31 +119,27 @@ fun MobileMusicApp(
                         onTogglePlayPause = playbackConnection::togglePlayPause,
                         onSeekNext = playbackConnection::seekToNext
                     )
-                    NavigationBar(
-                        containerColor = TvColors.SurfaceElevated,
-                        tonalElevation = 0.dp
+                    // Menu dạng viên nổi: mục đang chọn mở rộng và hiện tên
+                    Row(
+                        modifier = Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)
+                            .fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(TvColors.SurfaceElevated).padding(6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         MobileTab.entries.forEach { tab ->
                             val selected = currentRoute == tab.route ||
                                 (tab == MobileTab.FOLDERS && currentRoute == ROUTE_MOBILE_FOLDER)
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { navigateTab(tab.route) },
-                                icon = { Icon(tab.icon, contentDescription = tab.title) },
-                                label = {
-                                    Text(
-                                        text = tab.title,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
-                                    )
-                                },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = TvColors.FocusWhite,
-                                    selectedTextColor = TvColors.FocusWhite,
-                                    indicatorColor = Color.Transparent,
-                                    unselectedIconColor = TvColors.TextSecondary,
-                                    unselectedTextColor = TvColors.TextSecondary
-                                )
-                            )
+                            Row(
+                                modifier = Modifier.height(48.dp).clip(RoundedCornerShape(24.dp))
+                                    .background(if (selected) TvColors.Primary else Color.Transparent)
+                                    .selectable(selected = selected, onClick = { navigateTab(tab.route) })
+                                    .padding(horizontal = 18.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(tab.icon, contentDescription = tab.title, tint = if (selected) TvColors.OnPrimary else TvColors.TextSecondary)
+                                if (selected) Text(tab.title, color = TvColors.OnPrimary, fontWeight = FontWeight.Bold, maxLines = 1)
+                            }
                         }
                     }
                 }

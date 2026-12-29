@@ -110,7 +110,7 @@ fun HomeScreen(
                                             modifier = Modifier.weight(1f).height(56.dp).then(if (rowIdx == 0 && colIdx == 0) Modifier.focusRequester(firstContentFocusRequester) else Modifier),
                                             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(8.dp)),
                                             colors = ClickableSurfaceDefaults.colors(
-                                                containerColor = if (isPlaying) Color(0xFF213829) else TvColors.SurfaceVariant,
+                                                containerColor = if (isPlaying) Color(0xFF2F2A1C) else TvColors.SurfaceVariant,
                                                 contentColor = TvColors.TextPrimary, focusedContainerColor = Color(0xFF363636), focusedContentColor = TvColors.FocusWhite
                                             ),
                                             scale = ClickableSurfaceDefaults.scale(focusedScale = 1.01f),
@@ -269,7 +269,7 @@ private fun HomeHeader(
 private fun HeroSpotlightCard(track: Track, isPlayingNow: Boolean, embeddedArtwork: ByteArray?, onPlayClick: () -> Unit, onOpenFolderClick: () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = TvOverscan.Horizontal).clip(shape).background(Brush.horizontalGradient(listOf(Color(0xFF3A2C18), TvColors.Surface))).padding(20.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = TvOverscan.Horizontal).clip(shape).background(Brush.horizontalGradient(listOf(Color(0xFF332C1C), TvColors.Surface))).padding(20.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(22.dp)
     ) {
         TvArtworkImage(track.artworkUrl, track.title, false, Modifier.size(116.dp), 10.dp, 240, source = track.source, bottomRightLabel = track.formatLabel, embeddedArtwork = embeddedArtwork, toneKey = track.album)

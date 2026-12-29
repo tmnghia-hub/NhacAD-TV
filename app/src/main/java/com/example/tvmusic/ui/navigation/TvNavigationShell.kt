@@ -38,7 +38,7 @@ fun TvNavigationShell(
     Row(modifier = modifier.fillMaxSize().background(TvColors.Background)) {
         Column(
             modifier = Modifier
-                .width(104.dp)
+                .width(76.dp)
                 .fillMaxHeight()
                 .background(TvColors.SurfaceElevated)
                 .padding(horizontal = 8.dp, vertical = TvOverscan.Vertical)
@@ -52,15 +52,15 @@ fun TvNavigationShell(
                 val isSelected = currentDestination == destination
                 val isNowPlayingItem = destination == TvMusicDestination.NOW_PLAYING
                 val showLiveDot = isNowPlayingItem && nowPlayingTrack != null
-                val shape = RoundedCornerShape(10.dp)
+                val shape = CircleShape
 
                 Surface(
                     onClick = { onSelectDestination(destination) },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.size(56.dp).align(Alignment.CenterHorizontally),
                     shape = ClickableSurfaceDefaults.shape(shape),
                     colors = ClickableSurfaceDefaults.colors(
-                        containerColor = if (isSelected) TvColors.SurfaceVariant else Color.Transparent,
-                        contentColor = if (isSelected) TvColors.Primary else TvColors.TextSecondary,
+                        containerColor = if (isSelected) TvColors.Primary else Color.Transparent,
+                        contentColor = if (isSelected) TvColors.OnPrimary else TvColors.TextSecondary,
                         focusedContainerColor = TvColors.FocusWhite,
                         focusedContentColor = TvColors.FocusContentDark
                     ),
@@ -68,15 +68,11 @@ fun TvNavigationShell(
                         focusedBorder = Border(BorderStroke(2.dp, TvColors.Primary), shape = shape)
                     )
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(contentAlignment = Alignment.TopEnd) {
-                            Icon(destination.icon, destination.title, modifier = Modifier.size(22.dp))
-                            if (showLiveDot) {
-                                Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(if (isPlaying) TvColors.Primary else TvColors.TextSecondary))
-                            }
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Icon(destination.icon, destination.title, modifier = Modifier.size(26.dp))
+                        if (showLiveDot && !isSelected) {
+                            Box(modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).size(7.dp).clip(CircleShape).background(if (isPlaying) TvColors.Primary else TvColors.TextSecondary))
                         }
-                        Spacer(Modifier.height(4.dp))
-                        Text(destination.title, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
