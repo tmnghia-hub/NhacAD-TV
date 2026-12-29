@@ -60,11 +60,13 @@ fun TvMusicApp(
 
     fun navigateTo(destination: TvMusicDestination) {
         drawerState.setValue(DrawerValue.Closed)
-        if (currentRoute != destination.route) {
+        // Không khôi phục ngăn xếp cũ: chọn mục nào thì luôn về đúng màn chính của mục đó.
+        // (restoreState trước đây dựng lại màn album/trình phát vừa đóng nên bấm Trang chủ như không ăn.)
+        val route = navController.currentBackStackEntry?.destination?.route
+        if (route != destination.route && !navController.popBackStack(destination.route, inclusive = false)) {
             navController.navigate(destination.route) {
-                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                popUpTo(navController.graph.findStartDestination().id)
                 launchSingleTop = true
-                restoreState = true
             }
         }
     }

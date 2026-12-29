@@ -1,5 +1,6 @@
 package com.example.tvmusic.ui.components
 
+import com.example.tvmusic.ui.theme.artworkToneBrush
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,7 +33,8 @@ fun TvArtworkImage(
     showLiveBadge: Boolean = true,
     source: MusicSource? = MusicSource.GOOGLE_DRIVE,
     bottomRightLabel: String? = null,
-    embeddedArtwork: ByteArray? = null
+    embeddedArtwork: ByteArray? = null,
+    toneKey: String? = contentDescription
 ) {
     val context = LocalContext.current
     val modelData: Any? = embeddedArtwork ?: artworkUrl?.takeIf { it.isNotBlank() }
@@ -49,7 +51,7 @@ fun TvArtworkImage(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(cornerRadius))
-            .background(Brush.linearGradient(colors = listOf(TvColors.SurfaceVariant, TvColors.Surface))),
+            .background(artworkToneBrush(toneKey)),
         contentAlignment = Alignment.Center
     ) {
         Icon(Icons.Rounded.MusicNote, null, tint = TvColors.Primary.copy(alpha = 0.65f), modifier = Modifier.size(34.dp))

@@ -1,5 +1,6 @@
 package com.example.tvmusic.ui.mobile.components
 
+import com.example.tvmusic.ui.theme.artworkToneBrush
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -77,7 +78,8 @@ fun MobileArtworkImage(
     cornerRadius: Dp = 8.dp,
     targetSizePx: Int = 280,
     badgeLabel: String? = null,
-    embeddedArtwork: ByteArray? = null
+    embeddedArtwork: ByteArray? = null,
+    toneKey: String? = contentDescription
 ) {
     val context = LocalContext.current
     val modelData: Any? = embeddedArtwork ?: artworkUrl?.takeIf { it.isNotBlank() }
@@ -90,7 +92,7 @@ fun MobileArtworkImage(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(cornerRadius))
-            .background(Brush.linearGradient(listOf(Color(0xFF283A30), TvColors.SurfaceVariant))),
+            .background(artworkToneBrush(toneKey)),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -191,7 +193,7 @@ fun MobileTrackListItem(
             Spacer(modifier = Modifier.width(8.dp))
         }
 
-        MobileArtworkImage(track.artworkUrl, track.title, Modifier.size(48.dp), cornerRadius = 6.dp, targetSizePx = 140)
+        MobileArtworkImage(track.artworkUrl, track.title, Modifier.size(48.dp), cornerRadius = 6.dp, targetSizePx = 140, toneKey = track.album)
         Spacer(modifier = Modifier.width(12.dp))
 
         Column(modifier = Modifier.weight(1f)) {

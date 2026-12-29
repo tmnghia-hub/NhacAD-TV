@@ -3,30 +3,30 @@ package com.example.tvmusic.ui.theme
 import androidx.compose.ui.graphics.Color
 
 object TvColors {
-    val Background = Color(0xFF121212)
-    val BackgroundGradientEnd = Color(0xFF0A0A0A)
-    val Surface = Color(0xFF181818)
-    val SurfaceVariant = Color(0xFF282828)
-    val SurfaceElevated = Color(0xFF000000)
+    val Background = Color(0xFF0D0F14)
+    val BackgroundGradientEnd = Color(0xFF0D0F14)
+    val Surface = Color(0xFF14171F)
+    val SurfaceVariant = Color(0xFF232732)
+    val SurfaceElevated = Color(0xFF181B23)
 
-    val Primary = Color(0xFFFFB347)
-    val OnPrimary = Color(0xFF000000)
-    val PrimaryContainer = Color(0xFF3D2A10)
-    val OnPrimaryContainer = Color(0xFFFFEBD0)
+    val Primary = Color(0xFFE3C892)
+    val OnPrimary = Color(0xFF171309)
+    val PrimaryContainer = Color(0xFF3A3120)
+    val OnPrimaryContainer = Color(0xFFF6E9CC)
 
-    val Secondary = Color(0xFFFFC570)
-    val OnSecondary = Color(0xFF000000)
+    val Secondary = Color(0xFFF0DCB4)
+    val OnSecondary = Color(0xFF171309)
 
-    val FocusWhite = Color(0xFFFFFFFF)
-    val FocusContentDark = Color(0xFF000000)
+    val FocusWhite = Color(0xFFF7F3EA)
+    val FocusContentDark = Color(0xFF171309)
 
-    val LiveBadge = Color(0xFFFFB347)
-    val BadgeHiRes = Color(0xFF2E2416)
+    val LiveBadge = Color(0xFFE3C892)
+    val BadgeHiRes = Color(0xFF2A2417)
     val Error = Color(0xFFE91429)
     val OnError = Color(0xFFFFFFFF)
 
-    val TextPrimary = Color(0xFFFFFFFF)
-    val TextSecondary = Color(0xFFB3B3B3)
-    val BorderMuted = Color(0xFF2E2E2E)
+    val TextPrimary = Color(0xFFF7F3EA)
+    val TextSecondary = Color(0xFFA7A9B4)
+    val BorderMuted = Color(0xFF2C303B)
     val Scrim = Color(0xCC000000)
 }

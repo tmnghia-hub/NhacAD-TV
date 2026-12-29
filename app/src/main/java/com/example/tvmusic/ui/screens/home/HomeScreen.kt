@@ -117,7 +117,7 @@ fun HomeScreen(
                                             border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(2.dp, TvColors.FocusWhite), shape = RoundedCornerShape(8.dp)))
                                         ) {
                                             Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                                                TvArtworkImage(track.artworkUrl, track.title, false, Modifier.size(56.dp), 0.dp, 120, embeddedArtwork = if (isPlaying) playbackState.embeddedArtwork else null)
+                                                TvArtworkImage(track.artworkUrl, track.title, false, Modifier.size(56.dp), 0.dp, 120, embeddedArtwork = if (isPlaying) playbackState.embeddedArtwork else null, toneKey = track.album)
                                                 Text(track.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = if (isPlaying) TvColors.Primary else TvColors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
                                                 if (isPlaying) Icon(Icons.Rounded.GraphicEq, null, tint = TvColors.Primary, modifier = Modifier.padding(end = 12.dp).size(18.dp))
                                             }
@@ -272,7 +272,7 @@ private fun HeroSpotlightCard(track: Track, isPlayingNow: Boolean, embeddedArtwo
         modifier = Modifier.fillMaxWidth().padding(horizontal = TvOverscan.Horizontal).clip(shape).background(Brush.horizontalGradient(listOf(Color(0xFF3A2C18), TvColors.Surface))).padding(20.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(22.dp)
     ) {
-        TvArtworkImage(track.artworkUrl, track.title, false, Modifier.size(116.dp), 10.dp, 240, source = track.source, bottomRightLabel = track.formatLabel, embeddedArtwork = embeddedArtwork)
+        TvArtworkImage(track.artworkUrl, track.title, false, Modifier.size(116.dp), 10.dp, 240, source = track.source, bottomRightLabel = track.formatLabel, embeddedArtwork = embeddedArtwork, toneKey = track.album)
         Column(modifier = Modifier.weight(1f)) {
             Text("TIẾP TỤC NGHE • ${track.album.ifBlank { "GOOGLE DRIVE" }.uppercase()}", style = MaterialTheme.typography.labelLarge, color = TvColors.Primary)
             Spacer(modifier = Modifier.height(6.dp))

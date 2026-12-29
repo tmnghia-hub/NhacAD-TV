@@ -88,7 +88,7 @@ fun MobileNowPlayingScreen(
                 when (page) {
                     0 -> Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
                         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            MobileArtworkImage(currentTrack.artworkUrl, currentTrack.title, Modifier.fillMaxWidth(0.72f).aspectRatio(1f), 12.dp, 512, embeddedArtwork = playbackState.embeddedArtwork)
+                            MobileArtworkImage(currentTrack.artworkUrl, currentTrack.title, Modifier.fillMaxWidth(0.72f).aspectRatio(1f), 12.dp, 512, embeddedArtwork = playbackState.embeddedArtwork, toneKey = currentTrack.album)
                         }
                         Spacer(Modifier.height(22.dp))
                         val isFav = currentTrack.id in favoriteIds
