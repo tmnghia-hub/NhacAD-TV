@@ -20,13 +20,13 @@ class TvMusicApplication : Application(), SingletonImageLoader.Factory {
         return ImageLoader.Builder(context)
             .allowRgb565(true)
             .memoryCache {
-                MemoryCache.Builder().maxSizePercent(context, 0.12).build()
+                MemoryCache.Builder().maxSizePercent(context, 0.18).build()
             }
-            .memoryCacheMaxSizePercentWhileInBackground(0.0)
+            .memoryCacheMaxSizePercentWhileInBackground(0.05)
             .diskCache {
                 DiskCache.Builder()
                     .directory(cacheDir.resolve("tvmusic_image_cache").toOkioPath())
-                    .maxSizeBytes(50L * 1024 * 1024)
+                    .maxSizeBytes(300L * 1024 * 1024) // đủ cho hàng nghìn ảnh bìa, khỏi tải lại từ Drive
                     .build()
             }
             .build()
