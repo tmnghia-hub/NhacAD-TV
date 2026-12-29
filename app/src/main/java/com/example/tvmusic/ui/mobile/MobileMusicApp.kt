@@ -1,5 +1,6 @@
 package com.example.tvmusic.ui.mobile
 
+import com.example.tvmusic.ui.theme.AppIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,10 +56,10 @@ import com.example.tvmusic.ui.screens.library.LibraryTab
 import com.example.tvmusic.ui.theme.TvColors
 
 private enum class MobileTab(val route: String, val title: String, val icon: ImageVector) {
-    HOME("m_home", "Trang chủ", Icons.Rounded.Home),
-    SEARCH("m_search", "Tìm kiếm", Icons.Rounded.Search),
-    FOLDERS("m_folders", "Thư mục", Icons.Rounded.Folder),
-    FAVORITES("m_favorites", "Yêu thích", Icons.Rounded.Favorite)
+    HOME("m_home", "Trang chủ", AppIcons.Home),
+    SEARCH("m_search", "Tìm kiếm", AppIcons.Search),
+    FOLDERS("m_folders", "Thư mục", AppIcons.Folder),
+    FAVORITES("m_favorites", "Yêu thích", AppIcons.Favorite)
 }
 
 private const val ROUTE_MOBILE_FOLDER = "m_folder/{folderArg}"
