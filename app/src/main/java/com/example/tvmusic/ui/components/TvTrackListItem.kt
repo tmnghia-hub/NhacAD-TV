@@ -75,7 +75,7 @@ fun TvTrackListItem(
                     Text(text = indexLabel, style = MaterialTheme.typography.labelLarge, color = TvColors.TextSecondary, modifier = Modifier.width(28.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                 }
-                TvArtworkImage(track.artworkUrl, track.title, false, Modifier.size(44.dp), 6.dp, 120, false, track.source, bottomRightLabel = null)
+                TvArtworkImage(track.artworkUrl, track.title, false, Modifier.size(44.dp), 6.dp, 120, false, track.source, bottomRightLabel = null, toneKey = track.album)
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = track.title, style = MaterialTheme.typography.titleMedium, color = if (isPlayingNow) TvColors.Primary else TvColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)

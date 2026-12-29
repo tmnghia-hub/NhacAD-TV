@@ -143,13 +143,16 @@ fun LyricsFinder(track: Track?, viewModel: LyricsViewModel = hiltViewModel()) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (editing) {
             Text("Cài đặt lưu lời lên Drive", color = TvColors.FocusWhite)
+            var pairing by remember { mutableStateOf(false) }
+            Action("Nhập bằng điện thoại (nên dùng cho TV)") { pairing = true }
+            if (pairing) PhoneSetup(viewModel.store)
             OutlinedTextField(url, { url = it }, label = { Text("Địa chỉ /exec") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(secret, { secret = it }, label = { Text("Mã bí mật") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
             Action("Lưu cài đặt") {
                 if (url.trim().startsWith("https://script.google.com/")) { viewModel.store.setConfig(url, secret); editing = false }
                 else Toast.makeText(context, "Địa chỉ phải bắt đầu bằng https://script.google.com/", Toast.LENGTH_LONG).show()
             }
-            Action("Đóng") { editing = false }
+            Action("Đóng") { url = viewModel.store.scriptUrl; secret = viewModel.store.secret; editing = false }
             return@Column
         }
         OutlinedTextField(viewModel.keyword, { viewModel.keyword = it }, label = { Text("Tên bài cần tìm") }, singleLine = true, modifier = Modifier.fillMaxWidth())

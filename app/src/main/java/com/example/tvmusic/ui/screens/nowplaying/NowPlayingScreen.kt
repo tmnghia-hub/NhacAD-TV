@@ -101,7 +101,7 @@ fun NowPlayingScreen(
             Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
                 Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(0.44f), horizontalAlignment = Alignment.Start) {
-                        TvArtworkImage(currentTrack.artworkUrl, currentTrack.title, false, Modifier.size(192.dp), 12.dp, 360, source = currentTrack.source, embeddedArtwork = playbackState.embeddedArtwork)
+                        TvArtworkImage(currentTrack.artworkUrl, currentTrack.title, false, Modifier.size(192.dp), 12.dp, 360, source = currentTrack.source, embeddedArtwork = playbackState.embeddedArtwork, toneKey = currentTrack.album)
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(currentTrack.title, style = MaterialTheme.typography.headlineMedium, color = TvColors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Spacer(modifier = Modifier.height(4.dp))
@@ -232,7 +232,7 @@ private fun UpNextMiniCard(track: Track, onClick: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     Surface(onClick = onClick, modifier = Modifier.width(220.dp), shape = ClickableSurfaceDefaults.shape(shape), colors = ClickableSurfaceDefaults.colors(containerColor = TvColors.Surface, contentColor = TvColors.TextPrimary, focusedContainerColor = TvColors.SurfaceVariant, focusedContentColor = TvColors.FocusWhite), scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f), border = ClickableSurfaceDefaults.border(border = Border(BorderStroke(1.dp, TvColors.BorderMuted), shape = shape), focusedBorder = Border(BorderStroke(2.dp, TvColors.FocusWhite), shape = shape))) {
         Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            TvArtworkImage(track.artworkUrl, track.title, false, Modifier.size(44.dp), 6.dp, 120, false, track.source)
+            TvArtworkImage(track.artworkUrl, track.title, false, Modifier.size(44.dp), 6.dp, 120, false, track.source, toneKey = track.album)
             Column(modifier = Modifier.weight(1f)) {
                 Text("Tiếp theo:", style = MaterialTheme.typography.labelMedium, color = TvColors.Primary)
                 Text(track.title, style = MaterialTheme.typography.labelLarge, color = TvColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
