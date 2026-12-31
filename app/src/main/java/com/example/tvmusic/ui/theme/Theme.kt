@@ -35,7 +35,7 @@ private val TvDarkColorScheme = darkColorScheme(
 )
 
 val TvAmbientBackgroundBrush = Brush.verticalGradient(
-    colors = listOf(Color(0xFF1C2E24), TvColors.Background, TvColors.BackgroundGradientEnd)
+    colors = listOf(Color(0xFF221E15), TvColors.Background, TvColors.BackgroundGradientEnd)
 )
 
 @Composable
