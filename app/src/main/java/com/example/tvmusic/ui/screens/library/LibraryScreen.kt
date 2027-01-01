@@ -78,6 +78,7 @@ fun LibraryScreen(
                     LibraryTab.FOLDERS, LibraryTab.GOOGLE_DRIVE -> uiState.driveTracks
                     LibraryTab.FAVORITES -> uiState.favorites
                     LibraryTab.RECENT -> uiState.recentTracks
+                    LibraryTab.PLAYLISTS -> emptyList()
                 }
                 if (activeList.isNotEmpty()) {
                     Button(onClick = { onPlayAll(activeList) }, colors = ButtonDefaults.colors(containerColor = TvColors.Primary, contentColor = TvColors.OnPrimary, focusedContainerColor = TvColors.FocusWhite, focusedContentColor = TvColors.FocusContentDark)) {
@@ -99,6 +100,7 @@ fun LibraryScreen(
                 LibraryTab.FOLDERS -> FoldersGridContent(uiState.folderSummaries, uiState.favorites.size, onOpenFolder, { onSelectTab(LibraryTab.FAVORITES) }) { onSelectTab(LibraryTab.GOOGLE_DRIVE) }
                 LibraryTab.GOOGLE_DRIVE -> GoogleDriveTabContent(uiState, playbackState.currentTrack?.id, favoriteIds, onDriveUrlChange, onDriveTitleChange, onAddDriveLink, onRefreshDrive, onRemoveDriveEntry, onSaveDriveApiKey, onTrackClick, onToggleFavorite)
                 LibraryTab.FAVORITES -> if (uiState.favorites.isEmpty()) TvEmptyState("Chưa có bài hát yêu thích", "Bấm biểu tượng trái tim ở màn hình Đang phát hoặc Tìm kiếm để lưu vào đây.") else TrackLibraryList(uiState.favorites, playbackState.currentTrack?.id, favoriteIds, onTrackClick, onToggleFavorite)
+                LibraryTab.PLAYLISTS -> com.example.tvmusic.ui.components.PlaylistsView()
                 LibraryTab.RECENT -> if (uiState.recentTracks.isEmpty()) TvEmptyState("Chưa có lịch sử phát", "Các bài hát Google Drive bạn vừa nghe sẽ tự động hiển thị tại đây.") else TrackLibraryList(uiState.recentTracks, playbackState.currentTrack?.id, favoriteIds, onTrackClick, onToggleFavorite)
             }
         }

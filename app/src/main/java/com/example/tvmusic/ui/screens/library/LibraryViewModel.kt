@@ -22,7 +22,8 @@ enum class LibraryTab(val title: String) {
     FOLDERS("Thư mục"),
     GOOGLE_DRIVE("Quản lý Drive"),
     FAVORITES("Yêu thích"),
-    RECENT("Nghe gần đây")
+    RECENT("Nghe gần đây"),
+    PLAYLISTS("Danh sách")
 }
 
 data class DriveFolderSummary(

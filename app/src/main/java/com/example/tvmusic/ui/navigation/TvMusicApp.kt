@@ -112,7 +112,7 @@ fun TvMusicApp(
                         requestedTab = LibraryTab.FAVORITES,
                         onOpenFolder = ::openFolderDetail,
                         title = "Yêu thích",
-                        visibleTabs = listOf(LibraryTab.FAVORITES, LibraryTab.RECENT)
+                        visibleTabs = listOf(LibraryTab.FAVORITES, LibraryTab.RECENT, LibraryTab.PLAYLISTS)
                     )
                 }
                 composable(

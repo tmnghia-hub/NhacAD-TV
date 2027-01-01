@@ -34,6 +34,7 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
 
     @Inject lateinit var playbackConnection: PlaybackConnection
+    @Inject lateinit var listeningStats: com.example.tvmusic.player.ListeningStats
     @Inject lateinit var resumeManager: com.example.tvmusic.player.ResumeManager
     @Inject lateinit var musicRepository: MusicRepository
     @Inject lateinit var appUpdater: AppUpdater

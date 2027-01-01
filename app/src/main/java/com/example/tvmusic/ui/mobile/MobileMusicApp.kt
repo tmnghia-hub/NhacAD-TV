@@ -199,7 +199,7 @@ fun MobileMusicApp(
                         requestedTab = LibraryTab.FAVORITES,
                         onOpenFolder = ::openFolder,
                         title = "Yêu thích",
-                        visibleTabs = listOf(LibraryTab.FAVORITES, LibraryTab.RECENT)
+                        visibleTabs = listOf(LibraryTab.FAVORITES, LibraryTab.RECENT, LibraryTab.PLAYLISTS)
                     )
                 }
                 composable(

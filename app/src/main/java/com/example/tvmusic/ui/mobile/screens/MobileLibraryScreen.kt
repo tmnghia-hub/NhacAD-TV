@@ -70,6 +70,7 @@ fun MobileLibraryScreen(
                 LibraryTab.FOLDERS, LibraryTab.GOOGLE_DRIVE -> uiState.driveTracks
                 LibraryTab.FAVORITES -> uiState.favorites
                 LibraryTab.RECENT -> uiState.recentTracks
+                LibraryTab.PLAYLISTS -> emptyList()
             }
             if (activeList.isNotEmpty()) {
                 Button(onClick = { onPlayAll(activeList) }, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = TvColors.Primary, contentColor = TvColors.OnPrimary), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
@@ -95,6 +96,7 @@ fun MobileLibraryScreen(
                 LibraryTab.FOLDERS -> MobileFoldersView(uiState.folderSummaries, { name -> onPlayAll(uiState.driveTracks.filter { name == "__ALL__" || it.album.ifBlank { "Google Drive" } == name }) }, onOpenFolder) { onSelectTab(LibraryTab.GOOGLE_DRIVE) }
                 LibraryTab.GOOGLE_DRIVE -> MobileDriveTab(uiState, onDriveUrlChange, onDriveTitleChange, onAddDriveLink, onRefreshDrive, onToggleAutoSync, onRemoveDriveEntry, onSaveDriveApiKey)
                 LibraryTab.FAVORITES -> MobileLikedSongsTab(uiState.favorites, playbackState.currentTrack?.id, favoriteIds, { onPlayAll(uiState.favorites) }, onTrackClick, onToggleFavorite)
+                LibraryTab.PLAYLISTS -> com.example.tvmusic.ui.components.PlaylistsView()
                 LibraryTab.RECENT -> MobileTrackListOnly(uiState.recentTracks, "Chưa có lịch sử phát", playbackState.currentTrack?.id, favoriteIds, onTrackClick, onToggleFavorite)
             }
         }

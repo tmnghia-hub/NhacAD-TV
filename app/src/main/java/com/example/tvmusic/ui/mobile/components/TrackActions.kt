@@ -9,6 +9,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -24,11 +28,17 @@ val LocalTrackActions = staticCompositionLocalOf<TrackActions?> { null }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TrackMenuSheet(track: Track, actions: TrackActions, isFavorite: Boolean, onToggleFavorite: (() -> Unit)?, onDismiss: () -> Unit) {
+    var choosing by remember { mutableStateOf(false) }
+    if (choosing) {
+        com.example.tvmusic.ui.components.AddToPlaylistDialog(track, onDismiss)
+        return
+    }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = TvColors.SurfaceElevated) {
         Column(Modifier.padding(bottom = 24.dp)) {
             Text(track.title, style = MaterialTheme.typography.titleMedium, color = TvColors.Primary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
             MenuRow("Phát tiếp theo") { actions.playNext(track); onDismiss() }
             MenuRow("Thêm vào hàng đợi") { actions.addToQueue(track); onDismiss() }
+            MenuRow("Thêm vào danh sách phát") { choosing = true }
             MenuRow("Xem album") { onDismiss(); actions.openAlbum(track) }
             if (onToggleFavorite != null) MenuRow(if (isFavorite) "Bỏ yêu thích" else "Yêu thích") { onToggleFavorite(); onDismiss() }
         }
