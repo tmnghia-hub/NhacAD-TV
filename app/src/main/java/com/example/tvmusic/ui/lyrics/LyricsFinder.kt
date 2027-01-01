@@ -1,5 +1,6 @@
 package com.example.tvmusic.ui.lyrics
 
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.delay
 import java.util.Locale
 import com.example.tvmusic.ui.screens.search.normalizeVietnamese
@@ -63,6 +64,49 @@ private fun shift(text: String, deltaMs: Long): String = timeTag.replace(text) {
 }
 
 private fun plain(value: String) = normalizeVietnamese(value).filter { it.isLetterOrDigit() }
+
+/** Dấu tạm ngăn câu gốc và câu dịch trong một dòng LRC; bộ đọc LRC đổi lại thành xuống dòng. */
+const val BILINGUAL_BREAK = "\u001F"
+
+private val vietnameseOnly = Regex("[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]", RegexOption.IGNORE_CASE)
+private fun looksVietnamese(text: String) = vietnameseOnly.findAll(text).take(5).count() >= 5
+
+/** Tách một dòng thành (phần mốc thời gian, câu chữ). Dòng thông tin kiểu [ar:...] trả về câu rỗng. */
+private fun splitLine(line: String): Pair<String, String> {
+    var end = 0
+    while (true) {
+        val m = timeTag.find(line, end)
+        if (m == null || line.substring(end, m.range.first).isNotBlank()) break
+        end = m.range.last + 1
+    }
+    val words = line.substring(end).trim()
+    return line.substring(0, end) to if (end == 0 && words.startsWith("[")) "" else words
+}
+
+/** Ghép lời gốc với bản dịch theo chế độ đang chọn. */
+private fun merge(original: String, translated: String, mode: Int): String {
+    if (mode == 0) return original
+    if (mode == 1) return translated
+    val source = original.lines().map(::splitLine).filter { it.second.isNotEmpty() }
+    val target = translated.lines().map(::splitLine).filter { it.second.isNotEmpty() }
+    if (source.size != target.size) return translated
+    val timed = source.any { it.first.isNotEmpty() }
+    val separator = if (timed) BILINGUAL_BREAK else "\n"
+    return source.indices.joinToString(if (timed) "\n" else "\n\n") { i ->
+        source[i].first + source[i].second + separator + target[i].second
+    }
+}
+
+/** Lời để hiển thị: gốc, tiếng Việt hoặc song ngữ. */
+@Composable
+fun displayedLyrics(track: Track?, original: String?, viewModel: LyricsViewModel = hiltViewModel()): String? {
+    val translations by viewModel.store.vi.collectAsStateWithLifecycle()
+    val mode by viewModel.store.mode.collectAsStateWithLifecycle()
+    val translated = translations[track?.id]
+    return remember(original, translated, mode) {
+        if (original == null || translated == null) original else merge(original, translated, mode)
+    }
+}
 
 @HiltViewModel
 class LyricsViewModel @Inject constructor(
@@ -156,6 +200,43 @@ class LyricsViewModel @Inject constructor(
         store.put(id, text, replacing)
         if (store.scriptUrl.isNotBlank()) viewModelScope.launch {
             upload(id, text)?.let { message = "Đã lưu trên máy, chưa lên được Drive ($it)." }
+        }
+    }
+
+    /** Chỉ gửi câu chữ đi dịch; mốc thời gian được giữ lại trong máy rồi ghép vào, nên luôn khớp nhạc. */
+    fun translate(track: Track, original: String, force: Boolean) {
+        if (busy) return
+        if (store.scriptUrl.isBlank()) { message = "Hãy cài địa chỉ script và mã bí mật trước (Lời sai bài > Cài đặt lưu)."; return }
+        busy = true; message = "Đang dịch, có thể mất đến một phút…"
+        viewModelScope.launch {
+            val lines = original.lines().map(::splitLine).filter { it.second.isNotEmpty() }
+            val fileId = track.id.replace(Regex("^gdrive_(file_)?"), "")
+            val slow = client.newBuilder().readTimeout(120, TimeUnit.SECONDS).callTimeout(150, TimeUnit.SECONDS).build()
+            suspend fun call(body: JSONObject): JSONObject = withContext(Dispatchers.IO) {
+                val request = Request.Builder().url(store.scriptUrl)
+                    .post(body.put("secret", store.secret).toString().toRequestBody("application/json".toMediaType())).build()
+                slow.newCall(request).execute().use { JSONObject(it.body!!.string()) }
+            }
+            message = runCatching {
+                val reply = call(
+                    JSONObject().put("action", "translate").put("fileId", fileId).put("force", force)
+                        .put("title", track.title).put("artist", track.artist).put("lines", JSONArray(lines.map { it.second }))
+                )
+                when (reply.optString("status")) {
+                    "cached" -> { store.putTranslation(track.id, reply.getString("text")); "Đã lấy bản dịch có sẵn trên Drive." }
+                    "already_vi" -> "Lời này đã là tiếng Việt."
+                    "translated" -> {
+                        val out = reply.getJSONArray("lines")
+                        check(out.length() == lines.size) { "bản dịch thiếu dòng" }
+                        val text = lines.indices.joinToString("\n") { lines[it].first + out.getString(it) }
+                        store.putTranslation(track.id, text)
+                        val saved = call(JSONObject().put("fileId", fileId).put("lyrics", text).put("suffix", "vi").put("overwrite", true))
+                        if (saved.optBoolean("ok")) "Đã dịch và lưu lên Drive." else "Đã dịch, chưa lưu được lên Drive."
+                    }
+                    else -> "Chưa dịch được (${reply.optString("status")})."
+                }
+            }.getOrElse { "Chưa dịch được: ${it.message}" }
+            busy = false
         }
     }
 
@@ -259,6 +340,17 @@ fun LyricsTools(track: Track?, lyrics: String?, viewModel: LyricsViewModel = hil
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Action("Lời sớm hơn 0,5s") { viewModel.adjust(track, lyrics, -500) }
                         Action("Lời trễ hơn 0,5s") { viewModel.adjust(track, lyrics, 500) }
+                    }
+                }
+                if (!looksVietnamese(lyrics)) {
+                    val translations by viewModel.store.vi.collectAsStateWithLifecycle()
+                    val mode by viewModel.store.mode.collectAsStateWithLifecycle()
+                    val done = track.id in translations
+                    Action(if (done) "Dịch lại" else "Dịch sang tiếng Việt") { viewModel.translate(track, lyrics, force = done) }
+                    if (done) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("Gốc", "Việt", "Song ngữ").forEachIndexed { i, name ->
+                            Action(if (mode == i) "✓ $name" else name) { viewModel.store.setMode(i) }
+                        }
                     }
                 }
                 Action("Lời sai bài, tìm lại") { searching = true }
