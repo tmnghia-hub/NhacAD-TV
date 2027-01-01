@@ -1,14 +1,5 @@
 package com.example.tvmusic.ui.navigation
 
-import androidx.tv.material3.Text
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
@@ -40,21 +31,15 @@ fun TvNavigationShell(
     drawerState: DrawerState = rememberDrawerState(initialValue = DrawerValue.Closed),
     content: @Composable () -> Unit
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    val currentItem = remember { FocusRequester() }
     Row(modifier = modifier.fillMaxSize().background(TvColors.Background)) {
         Column(
             modifier = Modifier
-                .onFocusChanged { state ->
-                    // Bấm ◀ vào menu: nhảy thẳng tới mục đang mở thay vì mục ngang hàng
-                    if (state.hasFocus && !expanded) runCatching { currentItem.requestFocus() }
-                    expanded = state.hasFocus
-                }
-                .width(if (expanded) 190.dp else 76.dp)
+                .width(76.dp)
                 .fillMaxHeight()
                 .background(TvColors.SurfaceElevated)
                 .padding(horizontal = 8.dp, vertical = TvOverscan.Vertical)
-                .selectableGroup(),
+                .selectableGroup()
+                .focusRestorer(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Spacer(Modifier.height(10.dp))
@@ -63,12 +48,11 @@ fun TvNavigationShell(
                 val isSelected = currentDestination == destination
                 val isNowPlayingItem = destination == TvMusicDestination.NOW_PLAYING
                 val showLiveDot = isNowPlayingItem && nowPlayingTrack != null
-                val shape = RoundedCornerShape(50)
+                val shape = CircleShape
 
                 Surface(
                     onClick = { onSelectDestination(destination) },
-                    modifier = Modifier.height(56.dp).fillMaxWidth()
-                        .then(if (isSelected) Modifier.focusRequester(currentItem) else Modifier),
+                    modifier = Modifier.size(56.dp).align(Alignment.CenterHorizontally),
                     shape = ClickableSurfaceDefaults.shape(shape),
                     colors = ClickableSurfaceDefaults.colors(
                         containerColor = if (isSelected) TvColors.Primary else Color.Transparent,
@@ -80,18 +64,11 @@ fun TvNavigationShell(
                         focusedBorder = Border(BorderStroke(2.dp, TvColors.Primary), shape = shape)
                     )
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 17.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box {
-                            Icon(destination.icon, destination.title, modifier = Modifier.size(26.dp))
-                            if (showLiveDot && !isSelected) {
-                                Box(modifier = Modifier.align(Alignment.TopEnd).size(7.dp).clip(CircleShape).background(if (isPlaying) TvColors.Primary else TvColors.TextSecondary))
-                            }
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Icon(destination.icon, destination.title, modifier = Modifier.size(26.dp))
+                        if (showLiveDot && !isSelected) {
+                            Box(modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).size(7.dp).clip(CircleShape).background(if (isPlaying) TvColors.Primary else TvColors.TextSecondary))
                         }
-                        if (expanded) Text(destination.title, maxLines = 1)
                     }
                 }
             }
