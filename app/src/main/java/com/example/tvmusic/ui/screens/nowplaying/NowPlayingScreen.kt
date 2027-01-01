@@ -138,7 +138,7 @@ fun NowPlayingScreen(
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
                         TransportControlsRow(playbackState, currentTrack.id in favoriteIds, playPauseFocusRequester, onTogglePlayPause, onSeekNext, onSeekPrevious, onSeekForward10s, onSeekBackward10s, onToggleShuffle, onCycleRepeat, { onToggleFavorite(currentTrack) })
-                        UtilityControlsRow(playbackState.playbackSpeed, playbackState.isMuted, progressFlow, onCycleSpeed, onToggleMute, onCycleSleepTimer)
+                        UtilityControlsRow(playbackState.playbackSpeed, playbackState.isMuted, progressFlow, onCycleSpeed, onToggleMute, onCycleSleepTimer) { com.example.tvmusic.ui.lyrics.TranslateButton(currentTrack, resolvedLyrics) }
                     }
                     if (nextTrack != null && nextIdx >= 0) {
                         Spacer(modifier = Modifier.width(16.dp))
@@ -209,7 +209,7 @@ private fun TransportControlsRow(
 }
 
 @Composable
-private fun UtilityControlsRow(playbackSpeed: Float, isMuted: Boolean, progressFlow: StateFlow<PlaybackProgress>, onCycleSpeed: () -> Unit, onToggleMute: () -> Unit, onCycleSleepTimer: () -> Unit) {
+private fun UtilityControlsRow(playbackSpeed: Float, isMuted: Boolean, progressFlow: StateFlow<PlaybackProgress>, onCycleSpeed: () -> Unit, onToggleMute: () -> Unit, onCycleSleepTimer: () -> Unit, extra: @Composable () -> Unit = {}) {
     val progressState = progressFlow.collectAsStateWithLifecycle()
     val sleepTimerRemainingMs by remember { derivedStateOf { progressState.value.sleepTimerRemainingMs } }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -225,6 +225,7 @@ private fun UtilityControlsRow(playbackSpeed: Float, isMuted: Boolean, progressF
             Icon(Icons.Rounded.Bedtime, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp))
             Text(sleepTimerRemainingMs?.let { "Tắt sau ${formatTrackDuration(it)}" } ?: "Hẹn giờ", style = MaterialTheme.typography.labelLarge)
         }
+        extra()
     }
 }
 

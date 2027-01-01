@@ -1,5 +1,10 @@
 package com.example.tvmusic.ui.lyrics
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.Icons
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -203,6 +208,15 @@ class LyricsViewModel @Inject constructor(
         }
     }
 
+    private val autoTried = mutableSetOf<String>()
+
+    /** Tự dịch mỗi bài tiếng nước ngoài một lần, khi đã cài script. */
+    fun autoTranslate(track: Track, lyrics: String) {
+        if (busy || !store.autoTranslate || store.scriptUrl.isBlank()) return
+        if (looksVietnamese(lyrics) || track.id in store.vi.value || !autoTried.add(track.id)) return
+        translate(track, lyrics, force = false)
+    }
+
     /** Chỉ gửi câu chữ đi dịch; mốc thời gian được giữ lại trong máy rồi ghép vào, nên luôn khớp nhạc. */
     fun translate(track: Track, original: String, force: Boolean) {
         if (busy) return
@@ -359,6 +373,47 @@ fun LyricsTools(track: Track?, lyrics: String?, viewModel: LyricsViewModel = hil
                 if (viewModel.busy) Text("Đang xử lý…", color = TvColors.TextSecondary)
                 viewModel.message?.let { Text(it, color = TvColors.Primary) }
             }
+            Action("Đóng") { open = false }
+        }
+    }
+}
+
+/** Nút dịch ở hàng phím chức năng; đồng thời kích hoạt tự dịch khi màn Đang phát mở. */
+@Composable
+fun TranslateButton(track: Track?, lyrics: String?, viewModel: LyricsViewModel = hiltViewModel()) {
+    if (track == null || lyrics.isNullOrBlank() || looksVietnamese(lyrics)) return
+    val translations by viewModel.store.vi.collectAsStateWithLifecycle()
+    val mode by viewModel.store.mode.collectAsStateWithLifecycle()
+    var open by remember { mutableStateOf(false) }
+    var auto by remember { mutableStateOf(viewModel.store.autoTranslate) }
+    var focused by remember { mutableStateOf(false) }
+    val done = track.id in translations
+    LaunchedEffect(track.id, lyrics, viewModel.busy, auto) { viewModel.autoTranslate(track, lyrics) }
+
+    IconButton(
+        onClick = { open = true },
+        modifier = Modifier.onFocusChanged { focused = it.isFocused }
+            .background(if (focused) TvColors.FocusWhite else Color.Transparent, RoundedCornerShape(50))
+    ) {
+        Icon(
+            Icons.Rounded.Translate, "Dịch lời",
+            tint = if (focused) TvColors.FocusContentDark else if (done && mode != 0) TvColors.Primary else TvColors.TextSecondary
+        )
+    }
+    if (open) Dialog(onDismissRequest = { open = false }) {
+        Column(
+            Modifier.fillMaxWidth().background(TvColors.SurfaceElevated, RoundedCornerShape(24.dp)).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("Dịch lời bài hát", color = TvColors.Primary)
+            if (done) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Gốc", "Việt", "Song ngữ").forEachIndexed { i, name ->
+                    Action(if (mode == i) "✓ $name" else name) { viewModel.store.setMode(i) }
+                }
+            }
+            Action(if (done) "Dịch lại" else "Dịch ngay") { viewModel.translate(track, lyrics, force = done) }
+            Action(if (auto) "✓ Tự động dịch" else "Tự động dịch: tắt") { auto = !auto; viewModel.store.autoTranslate = auto }
+            viewModel.message?.let { Text(it, color = TvColors.TextSecondary) }
             Action("Đóng") { open = false }
         }
     }
