@@ -49,7 +49,7 @@ fun parseLrcLyrics(raw: String): List<LrcLine> {
             times += (min * 60L + sec) * 1000L + ms
             rest = match.groupValues[4].trim()
         }
-        if (rest.isNotBlank()) times.forEach { result += LrcLine(it, rest) }
+        if (rest.isNotBlank()) times.forEach { result += LrcLine(it, rest.replace(com.example.tvmusic.ui.lyrics.BILINGUAL_BREAK, "\n")) }
     }
     return result.sortedBy { it.timeMs }
 }
@@ -258,7 +258,8 @@ private fun RightLyricsAndQueuePanel(showLyrics: Boolean, resolvedLyrics: String
             if (resolvedLyrics.isNullOrBlank()) {
                 com.example.tvmusic.ui.lyrics.LyricsFinder(playbackState.currentTrack)
             } else {
-                val lrcLines = remember(resolvedLyrics) { parseLrcLyrics(resolvedLyrics) }
+                val shown = com.example.tvmusic.ui.lyrics.displayedLyrics(playbackState.currentTrack, resolvedLyrics) ?: resolvedLyrics
+                val lrcLines = remember(shown) { parseLrcLyrics(shown) }
                 if (lrcLines.isNotEmpty()) {
                     val progressState = progressFlow.collectAsStateWithLifecycle()
                     // derivedStateOf: chỉ recompose khi dòng lời đang hát đổi, không phải mỗi nhịp tiến độ.
@@ -294,7 +295,7 @@ private fun RightLyricsAndQueuePanel(showLyrics: Boolean, resolvedLyrics: String
                             }
                             .focusable()
                             .verticalScroll(scrollState)
-                    ) { Text(resolvedLyrics, style = MaterialTheme.typography.titleLarge, color = TvColors.FocusWhite) }
+                    ) { Text(shown, style = MaterialTheme.typography.titleLarge, color = TvColors.FocusWhite) }
                 }
             }
         } else {

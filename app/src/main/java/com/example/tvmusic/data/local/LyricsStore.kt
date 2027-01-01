@@ -18,6 +18,23 @@ class LyricsStore @Inject constructor(@ApplicationContext context: Context) {
     val scriptUrl: String get() = config.getString("url", "").orEmpty()
     val secret: String get() = config.getString("secret", "").orEmpty()
 
+    private val translations = context.getSharedPreferences("lyrics_vi", Context.MODE_PRIVATE)
+    private val _vi = MutableStateFlow(translations.all.mapValues { it.value.toString() })
+    val vi = _vi.asStateFlow()
+    /** 0 = lời gốc, 1 = tiếng Việt, 2 = song ngữ. */
+    private val _mode = MutableStateFlow(config.getInt("mode", 2))
+    val mode = _mode.asStateFlow()
+
+    fun setMode(value: Int) {
+        config.edit().putInt("mode", value).apply()
+        _mode.value = value
+    }
+
+    fun putTranslation(trackId: String, text: String) {
+        translations.edit().putString(trackId, text).apply()
+        _vi.value = _vi.value + (trackId to text)
+    }
+
     fun setConfig(url: String, secret: String) {
         config.edit().putString("url", url.trim()).putString("secret", secret.trim()).apply()
     }
