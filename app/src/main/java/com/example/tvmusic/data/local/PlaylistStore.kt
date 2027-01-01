@@ -48,6 +48,12 @@ class PlaylistStore @Inject constructor(@ApplicationContext context: Context) {
         savePlaylists(current + (key to (current[key].orEmpty() - trackId + trackId)))
     }
 
+    fun createPlaylist(name: String) {
+        val key = name.trim()
+        val current = _data.value.playlists
+        if (key.isNotEmpty() && key !in current) savePlaylists(current + (key to emptyList()))
+    }
+
     fun removeFromPlaylist(name: String, trackId: String) {
         val current = _data.value.playlists
         savePlaylists(current + (name to (current[name].orEmpty() - trackId)))

@@ -1,5 +1,7 @@
 package com.example.tvmusic.ui.components
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,6 +35,7 @@ class PlaylistsViewModel @Inject constructor(
 ) : ViewModel() {
     val tracks = repository.observeDriveTracks()
     fun play(list: List<Track>, index: Int) = connection.playQueue(list, index)
+    fun currentTrackId(): String? = connection.playbackState.value.currentTrack?.id
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -57,6 +60,19 @@ fun PlaylistsView(viewModel: PlaylistsViewModel = hiltViewModel()) {
     val data by viewModel.store.data.collectAsStateWithLifecycle()
     val all by viewModel.tracks.collectAsStateWithLifecycle(initialValue = emptyList())
     var open by remember { mutableStateOf<String?>(null) }
+    var creating by remember { mutableStateOf<String?>(null) }
+
+    creating?.let { draft ->
+        AlertDialog(
+            onDismissRequest = { creating = null },
+            title = { Text("Tạo danh sách mới") },
+            text = { OutlinedTextField(draft, { creating = it }, singleLine = true, label = { Text("Tên danh sách") }) },
+            confirmButton = {
+                TextButton(enabled = draft.isNotBlank(), onClick = { viewModel.store.createPlaylist(draft); creating = null }) { Text("Tạo") }
+            },
+            dismissButton = { TextButton(onClick = { creating = null }) { Text("Hủy") } }
+        )
+    }
 
     val byId = remember(all) { all.associateBy { it.id } }
     val mostPlayed = remember(byId, data.plays) {
@@ -74,20 +90,31 @@ fun PlaylistsView(viewModel: PlaylistsViewModel = hiltViewModel()) {
     val name = open
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (name == null) {
+            item(key = "new") {
+                Choice("＋ Tạo danh sách mới", null, Modifier.fillMaxWidth()) {
+                    // Điền sẵn tên để trên TV chỉ cần bấm Tạo, không phải gõ
+                    var number = data.playlists.size + 1
+                    while ("Danh sách $number" in data.playlists) number++
+                    creating = "Danh sách $number"
+                }
+            }
             items(listOf(MOST_PLAYED, NEWEST) + data.playlists.keys.sorted(), key = { it }) { item ->
                 Choice(item, "${songs(item).size} bài", Modifier.fillMaxWidth()) { open = item }
             }
             if (data.playlists.isEmpty()) item {
-                Text("Tạo danh sách: trên điện thoại, nhấn giữ một bài rồi chọn Thêm vào danh sách phát.", color = TvColors.TextSecondary)
+                Text("Thêm bài: mở một danh sách rồi chọn Thêm bài đang phát, hoặc nhấn giữ một bài trên điện thoại.", color = TvColors.TextSecondary)
             }
         } else {
             val list = songs(name)
             val custom = name != MOST_PLAYED && name != NEWEST
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Choice("‹ Quay lại", null) { open = null }
                     if (list.isNotEmpty()) Choice("▶ Phát tất cả", null) { viewModel.play(list, 0) }
                     if (custom) {
+                        Choice("＋ Bài đang phát", null) {
+                            viewModel.currentTrackId()?.let { viewModel.store.addToPlaylist(name, it) }
+                        }
                         var confirm by remember { mutableStateOf(false) }
                         Choice(if (confirm) "Bấm lần nữa để xóa" else "Xóa danh sách", null) {
                             if (confirm) { open = null; viewModel.store.deletePlaylist(name) } else confirm = true
