@@ -35,6 +35,10 @@ class LyricsStore @Inject constructor(@ApplicationContext context: Context) {
         _vi.value = _vi.value + (trackId to text)
     }
 
+    var autoTranslate: Boolean
+        get() = config.getBoolean("autoTranslate", true)
+        set(value) = config.edit().putBoolean("autoTranslate", value).apply()
+
     fun setConfig(url: String, secret: String) {
         config.edit().putString("url", url.trim()).putString("secret", secret.trim()).apply()
     }

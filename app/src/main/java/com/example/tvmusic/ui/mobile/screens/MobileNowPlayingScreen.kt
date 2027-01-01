@@ -168,6 +168,7 @@ fun MobileNowPlayingScreen(
                     TextButton(onClick = onCycleSpeed) { Text(String.format(Locale.US, "%.2gx", playbackState.playbackSpeed).replace(".00", ""), color = if (playbackState.playbackSpeed != 1f) TvColors.Primary else TvColors.TextSecondary) }
                     IconButton(onClick = onToggleMute) { Icon(if (playbackState.isMuted) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp, "Âm thanh", tint = if (playbackState.isMuted) TvColors.Error else TvColors.TextSecondary) }
                     MobileSleepTimerButton(progressFlow, onCycleSleepTimer)
+                    com.example.tvmusic.ui.lyrics.TranslateButton(playbackState.currentTrack, resolvedLyrics)
                     IconButton(onClick = onSeekForward10s) { Icon(Icons.Rounded.Forward10, "+10s", tint = TvColors.TextSecondary) }
                 }
                 // Bài kế tiếp (đúng cả khi đang trộn bài); chạm để phát ngay

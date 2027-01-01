@@ -40,7 +40,23 @@ val TvAmbientBackgroundBrush = Brush.verticalGradient(
 
 @Composable
 fun TvMusicTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = TvDarkColorScheme, typography = TvMusicTypography, content = content)
+    MaterialTheme(colorScheme = TvDarkColorScheme, typography = TvMusicTypography, content = {
+            // Ô nhập, hộp thoại, nút của material3 cần bảng màu tối, nếu không chữ đen chìm vào nền
+            androidx.compose.material3.MaterialTheme(
+                colorScheme = androidx.compose.material3.darkColorScheme(
+                    primary = TvColors.Primary, onPrimary = TvColors.OnPrimary,
+                    background = TvColors.Background, onBackground = TvColors.TextPrimary,
+                    surface = TvColors.SurfaceElevated, onSurface = TvColors.TextPrimary,
+                    surfaceVariant = TvColors.SurfaceVariant, onSurfaceVariant = TvColors.TextSecondary,
+                    outline = TvColors.TextSecondary
+                ),
+                content = {
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        androidx.compose.material3.LocalContentColor provides TvColors.TextPrimary, content = content
+                    )
+                }
+            )
+        })
 }
 
 @Preview(device = Devices.TV_1080p, showBackground = true)
