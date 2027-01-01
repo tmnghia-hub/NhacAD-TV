@@ -39,6 +39,8 @@ class MusicPlaybackService : MediaSessionService() {
     private var player: ExoPlayer? = null
     private var mediaSession: MediaSession? = null
 
+    private var enhancer: AudioEnhancer? = null
+
     @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
@@ -63,6 +65,7 @@ class MusicPlaybackService : MediaSessionService() {
         // Đệm trước 10 giây của bài kế tiếp để chuyển bài gần như không phải chờ
         exoPlayer.setPreloadConfiguration(ExoPlayer.PreloadConfiguration(10_000_000L))
         player = exoPlayer
+        enhancer = AudioEnhancer(this, exoPlayer)
 
         val sessionBuilder = MediaSession.Builder(this, exoPlayer)
             .setCallback(TvMediaSessionCallback())
@@ -107,6 +110,8 @@ class MusicPlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        enhancer?.release()
+        enhancer = null
         mediaSession?.run {
             player.release()
             release()

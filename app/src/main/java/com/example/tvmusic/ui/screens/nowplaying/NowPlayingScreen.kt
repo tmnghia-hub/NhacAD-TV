@@ -298,6 +298,7 @@ private fun RightLyricsAndQueuePanel(showLyrics: Boolean, resolvedLyrics: String
             }
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                item(key = "sound", contentType = "sound") { com.example.tvmusic.ui.components.SoundToggles() }
                 itemsIndexed(items = playbackState.queue, key = { index, item -> "${index}_${item.id}" }, contentType = { _, _ -> "queue_item" }) { index, track ->
                     TvTrackListItem(track, { onPlayQueueIndex(index) }, indexLabel = (index + 1).toString().padStart(2, '0'), isPlayingNow = index == playbackState.currentIndex)
                 }
