@@ -251,6 +251,7 @@ private fun RightLyricsAndQueuePanel(showLyrics: Boolean, resolvedLyrics: String
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             TvFilterPill("Lời bài hát", showLyrics, { onSelectTab(true) })
             TvFilterPill("Hàng đợi (${playbackState.queue.size})", !showLyrics, { onSelectTab(false) })
+            if (showLyrics) com.example.tvmusic.ui.lyrics.LyricsTools(playbackState.currentTrack, resolvedLyrics)
         }
         Spacer(modifier = Modifier.height(14.dp))
         if (showLyrics) {

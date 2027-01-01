@@ -121,7 +121,10 @@ fun MobileNowPlayingScreen(
                             }
                         }
                     }
-                    1 -> MobileLyricsBox(resolvedLyrics = resolvedLyrics, progressFlow = progressFlow, track = playbackState.currentTrack)
+                    1 -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.End) {
+                        com.example.tvmusic.ui.lyrics.LyricsTools(playbackState.currentTrack, resolvedLyrics)
+                        Box(Modifier.weight(1f)) { MobileLyricsBox(resolvedLyrics = resolvedLyrics, progressFlow = progressFlow, track = playbackState.currentTrack) }
+                    }
                     else -> LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         item(key = "sound", contentType = "sound") { com.example.tvmusic.ui.components.SoundToggles() }
                         itemsIndexed(playbackState.queue, key = { idx, item -> "${idx}_${item.id}" }) { index, track ->
